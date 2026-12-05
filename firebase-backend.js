@@ -13,6 +13,42 @@ function money(x){const n=Number(x);if(!Number.isFinite(n)||n<0)throw Error('Ent
 function addMonths(date,months){if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Invalid date.');const [y,m,d]=date.split('-').map(Number),v=new Date(y,m-1,d);const target=new Date(y,m-1+Number(months),1);target.setDate(Math.min(d,new Date(target.getFullYear(),target.getMonth()+1,0).getDate()));target.setDate(target.getDate()-1);return `${target.getFullYear()}-${String(target.getMonth()+1).padStart(2,'0')}-${String(target.getDate()).padStart(2,'0')}`}
 async function nextId(tx,count=1){const r=ref('_meta','ids'),s=await tx.get(r),n=(s.exists()?s.data().next:1);return {r,n,next:n+count}}
 async function ensureSettings(data={}){const r=ref('settings',1);await runTransaction(db,async tx=>{const s=await tx.get(r);if(!s.exists())tx.set(r,{id:1,[appId==='ironbook'?'gymName':'centreName']:data.orgName||'',ownerName:data.name||auth.currentUser.displayName||'',phone:data.phone||''})})}
+
+/* ---------- Member check-in support (PIN login) ---------- */
+const randPin=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
+const CODE_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const randCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CHARS[b%CODE_CHARS.length]).join('');
+const tsMs=v=>v&&typeof v.toMillis==='function'?v.toMillis():(typeof v==='number'?v:null);
+const two=n=>String(n).padStart(2,'0');
+let gymPromise=null;
+// Gives each owner a short public gym code (gyms/{code} -> ownerUid) used inside Member IDs.
+function ensureGymCode(){
+ if(appId!=='ironbook')return Promise.resolve(null);
+ if(!gymPromise)gymPromise=(async()=>{
+  const r=ref('settings',1),s=await getDoc(r);
+  if(s.exists()&&s.data().gymCode)return s.data().gymCode;
+  for(let i=0;i<8;i++){
+   const code=randCode(),g=doc(db,'gyms',code);
+   if((await getDoc(g)).exists())continue;
+   await setDoc(g,{ownerUid:auth.currentUser.uid,gymName:(s.exists()&&s.data().gymName)||'',createdAt:Date.now()});
+   await setDoc(r,{gymCode:code},{merge:true});
+   return code;
+  }
+  throw Error('Could not create a gym code. Please try again.');
+ })().finally(()=>{gymPromise=null});
+ return gymPromise;
+}
+async function syncGymName(name){
+ try{const s=await getDoc(ref('settings',1));const code=s.exists()&&s.data().gymCode;if(code)await updateDoc(doc(db,'gyms',code),{gymName:String(name||'')})}catch(e){console.warn('Gym name sync skipped',e?.code||e)}
+}
+function normCheckin(d){
+ const ci=tsMs(d.checkInAt),co=tsMs(d.checkOutAt),o={...d};
+ if(ci){const dt=new Date(ci);o.checkInAt=ci;o.date=`${dt.getFullYear()}-${two(dt.getMonth()+1)}-${two(dt.getDate())}`;o.time=`${two(dt.getHours())}:${two(dt.getMinutes())}`}
+ o.checkOutAt=co||null;
+ return o;
+}
+/* --------------------------------------------------------- */
+
 async function memberAction(id,data){return runTransaction(db,async tx=>{
  const plan=await tx.get(ref('plans',data.planId));if(!plan.exists())throw Error('Create/select a plan first.');const p=plan.data();if(!Number.isInteger(Number(p.months))||Number(p.months)<1)throw Error('Plan months must be a positive integer.');
  let member,start=data.member?.startDate||today();
@@ -20,6 +56,7 @@ async function memberAction(id,data){return runTransaction(db,async tx=>{
  const ids=await nextId(tx,id?1:2),memberId=id?Number(id):ids.n,paymentId=id?ids.n:ids.n+1;
  const changes={planId:Number(data.planId),startDate:start,endDate:addMonths(start,p.months)};
  const out={...(member||clean(data.member||{})),...changes,id:memberId};
+ if(!out.pin)out.pin=randPin();
  tx.set(ids.r,{next:ids.next});tx.set(ref('members',memberId),out);
  const amount = money(data.amount);
 
@@ -45,7 +82,7 @@ async function request(method,path,data={}){
   if(!['login','signup'].includes(action))throw Error('Unsupported auth operation.');
   if(String(data.email).startsWith('demo@'))throw Error('Shared demo accounts are disabled. Use your own test account.');
   let result;if(action==='signup'){result=await createUserWithEmailAndPassword(auth,String(data.email).trim(),data.password);if(data.name)await updateProfile(result.user,{displayName:data.name})}else result=await signInWithEmailAndPassword(auth,String(data.email).trim(),data.password);
-  await ensureSettings(data);return response({token:await result.user.getIdToken(),user:{id:result.user.uid,name:result.user.displayName||'Owner',email:result.user.email}});
+  await ensureSettings(data);try{await ensureGymCode()}catch(e){console.warn('Gym code setup failed',e)}return response({token:await result.user.getIdToken(),user:{id:result.user.uid,name:result.user.displayName||'Owner',email:result.user.email}});
  }
  if(!auth.currentUser)throw Error('Please log in first.');
  const parts=path.split('/').filter(Boolean),c=parts[1],id=parts[2];if(parts[0]!=='api'||!allowed.has(c))throw Error('Unsupported data endpoint: '+path);
@@ -55,14 +92,19 @@ async function request(method,path,data={}){
   if(!data.date||!Array.isArray(data.records)||data.records.length>450)throw Error('Invalid attendance data or batch too large.');
   const batch=writeBatch(db);for(const row of data.records){const key=`${data.batchId}_${data.date}_${row.studentId}`;batch.set(ref(c,key),{id:key,batchId:Number(data.batchId),date:data.date,studentId:Number(row.studentId),present:!!row.present})}await batch.commit();return response({ok:true});
  }
- if(method==='GET'){if(id){const s=await getDoc(ref(c,id));return response(s.exists()?s.data():null)}const s=await getDocs(col(c));return response(s.docs.map(d=>d.data()).sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true})))}
+ if(method==='GET'){
+  if(c==='settings'&&!id){try{await ensureGymCode()}catch(e){console.warn('Gym code setup failed',e)}}
+  if(id){const s=await getDoc(ref(c,id));return response(s.exists()?(c==='checkins'?normCheckin(s.data()):s.data()):null)}
+  const s=await getDocs(col(c));
+  return response(s.docs.map(d=>c==='checkins'?normCheckin(d.data()):d.data()).sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true})))
+ }
  if(method==='DELETE'){if(!id)throw Error('Missing record ID.');await deleteDoc(ref(c,id));return response({ok:true})}
  const value=clean(data);if('amount'in value)value.amount=money(value.amount);if('monthlyFee'in value)value.monthlyFee=money(value.monthlyFee);if('price'in value)value.price=money(value.price);
  if(c==='payments'&&!value.paidOn)value.paidOn=today();
- if(c==='checkins'){value.date=value.date||today();value.time=value.time||new Date().toTimeString().slice(0,5)}
- if(['PATCH','PUT'].includes(method)){if(!id)throw Error('Missing record ID.');await updateDoc(ref(c,id),value);return response({...value,id:Number(id)||id})}
+ if(c==='checkins'&&method==='POST'){value.date=value.date||today();value.time=value.time||new Date().toTimeString().slice(0,5);value.checkInAt=Date.now();value.checkOutAt=null;value.source='owner'}
+ if(['PATCH','PUT'].includes(method)){if(!id)throw Error('Missing record ID.');await updateDoc(ref(c,id),value);if(c==='settings'&&'gymName'in value)await syncGymName(value.gymName);return response({...value,id:Number(id)||id})}
  if(method==='POST'){
-  if(c==='settings'){await setDoc(ref(c,1),{...value,id:1},{merge:true});return response({...value,id:1})}
+  if(c==='settings'){await setDoc(ref(c,1),{...value,id:1},{merge:true});if('gymName'in value)await syncGymName(value.gymName);return response({...value,id:1})}
   const out=await runTransaction(db,async tx=>{const ids=await nextId(tx),out={...value,id:ids.n};tx.set(ids.r,{next:ids.next});tx.set(ref(c,ids.n),out);return out});return response(out);
  }
  throw Error('Unsupported operation.');
