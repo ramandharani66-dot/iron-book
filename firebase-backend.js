@@ -39,6 +39,7 @@ if (amount > 0) {
  return out;
 })}
 async function request(method,path,data={}){
+  await auth.authStateReady();
  if(path.startsWith('/api/auth/')){
   const action=path.split('/').pop();if(action==='logout'){await signOut(auth);return response({ok:true})}
   if(!['login','signup'].includes(action))throw Error('Unsupported auth operation.');
