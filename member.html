@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IronBook — Member check-in</title>
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <style>
+    :root{--bg:#0b0f19;--card:#111827;--line:#1f2937;--text:#e5e7eb;--muted:#9ca3af;--accent:#a3e635;--accent-ink:#0b0f19;--danger:#f87171;--warn:#fbbf24;--input:#0b0f19}
+    :root[data-theme="light"]{--bg:#f4f5f7;--card:#ffffff;--line:#e5e7eb;--text:#111827;--muted:#6b7280;--accent:#65a30d;--accent-ink:#ffffff;--danger:#dc2626;--warn:#b45309;--input:#ffffff}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+    .wrap{max-width:440px;margin:0 auto;padding:24px 18px 40px}
+    .brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:700;font-size:18px}
+    .brand img{width:34px;height:34px;border-radius:9px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+    h1{font-size:22px;margin:0 0 4px}
+    p.sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+    label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+    input{width:100%;padding:13px 14px;font-size:17px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);outline:none}
+    input:focus{border-color:var(--accent)}
+    #mid{text-transform:uppercase;letter-spacing:1px}
+    #pin{letter-spacing:6px}
+    button{font:inherit;cursor:pointer}
+    .btn{width:100%;margin-top:18px;padding:14px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:17px}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn.out{background:var(--danger);color:#fff}
+    .btn.big{padding:22px;font-size:22px;border-radius:16px;margin-top:8px}
+    .link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;padding:6px}
+    .err{color:var(--danger);font-size:14px;margin-top:12px;min-height:20px}
+    .center{text-align:center}
+    .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+    .chip.ok{color:var(--accent);border-color:var(--accent)}
+    .chip.bad{color:var(--danger);border-color:var(--danger)}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .name{font-size:20px;font-weight:700}
+    .muted{color:var(--muted);font-size:14px}
+    .status{font-size:15px;margin:2px 0 10px}
+    .timer{font-size:34px;font-weight:800;margin:4px 0 6px}
+    .sess{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+    .sess:first-of-type{border-top:0}
+    .hidden{display:none}
+    .foot{margin-top:24px;text-align:center;font-size:13px;color:var(--muted)}
+    a{color:var(--accent)}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><img src="./favicon.png" alt="" /><span>IronBook</span></div>
+
+  <!-- Login -->
+  <div id="loginView" class="hidden">
+    <div class="card">
+      <h1>Member check-in</h1>
+      <p class="sub">Enter the Member ID and PIN your gym gave you.</p>
+      <label for="mid">Member ID</label>
+      <input id="mid" autocomplete="off" autocapitalize="characters" placeholder="e.g. K7QX2A-0005" />
+      <label for="pin">PIN (6 digits)</label>
+      <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••" />
+      <div id="loginErr" class="err" role="alert"></div>
+      <button id="loginBtn" class="btn" type="button">Continue</button>
+    </div>
+    <div class="center"><a href="./index.html">Gym owner? Log in here</a></div>
+  </div>
+
+  <!-- Home -->
+  <div id="homeView" class="hidden">
+    <div class="card">
+      <div class="muted" id="gymName"></div>
+      <div class="row" style="margin-top:4px">
+        <div class="name" id="mName"></div>
+        <span class="chip" id="mChip"></span>
+      </div>
+      <div class="muted" id="mMeta" style="margin-top:2px"></div>
+    </div>
+
+    <div class="card center">
+      <div class="status" id="statusText"></div>
+      <div class="timer" id="timerText"></div>
+      <div class="muted" id="sinceText"></div>
+      <button id="actionBtn" class="btn big" type="button"></button>
+      <div id="homeErr" class="err" role="alert"></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:6px">Today</div>
+      <div id="todayList"></div>
+    </div>
+
+    <div class="center">
+      <button id="logoutBtn" class="link" type="button">Log out of this device</button>
+    </div>
+  </div>
+
+  <div class="foot">Powered by IronBook</div>
+</div>
+
+<script>
+  try{ if(localStorage.getItem("ironbook-theme")==="light") document.documentElement.setAttribute("data-theme","light"); }catch(e){}
+</script>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import {getAuth,signInAnonymously,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+
+// Separate named app so a member session never replaces an owner's login in the same browser.
+const app=initializeApp({"apiKey": "AIzaSyAsMliQuvAnF9MRUbfl5B1K207ys4NpYw0", "authDomain": "ironbook-41fb6.firebaseapp.com", "projectId": "ironbook-41fb6", "storageBucket": "ironbook-41fb6.firebasestorage.app", "messagingSenderId": "110718000745", "appId": "1:110718000745:web:83e9759ff1e78870008cf8"},'member');
+const auth=getAuth(app), db=getFirestore(app);
+
+const $=id=>document.getElementById(id);
+const KEY='ironbook-member', OPEN_KEY='ironbook-member-open';
+const two=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`;
+const hhmm=d=>`${two(d.getHours())}:${two(d.getMinutes())}`;
+const fmtTime=ms=>hhmm(new Date(ms));
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60);return h?`${h}h ${m%60}m`:`${m}m`};
+const tsMs=v=>v&&typeof v.toMillis==='function'?v.toMillis():null;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const niceDate=s=>{const [y,m,d]=String(s).split('-').map(Number);return `${d} ${MON[m-1]} ${y}`};
+
+let S=null, member=null, gymName='', today=[], openSess=null, tick=null, busy=false;
+
+const memberRef=()=>doc(db,'owners',S.ownerUid,'apps','ironbook','members',String(S.memberId));
+const ckRef=id=>doc(db,'owners',S.ownerUid,'apps','ironbook','checkins',String(id));
+
+function show(view){ $('loginView').classList.toggle('hidden',view!=='login'); $('homeView').classList.toggle('hidden',view!=='home'); }
+function denied(e){ return e&&(e.code==='permission-denied'||String(e.message).includes('permission')); }
+
+async function ensureAnon(){ await auth.authStateReady(); if(!auth.currentUser) await signInAnonymously(auth); }
+
+/* ---------- Login ---------- */
+async function doLogin(){
+  const err=$('loginErr'); err.textContent='';
+  const raw=$('mid').value.toUpperCase().replace(/\s+/g,'');
+  const pin=$('pin').value.trim();
+  const m=raw.match(/^([A-Z0-9]{6})-?(\d{1,8})$/);
+  if(!m){ err.textContent='Enter your Member ID like K7QX2A-0005.'; return; }
+  if(!/^\d{6}$/.test(pin)){ err.textContent='PIN must be 6 digits.'; return; }
+  const code=m[1], num=Number(m[2]);
+  $('loginBtn').disabled=true; $('loginBtn').textContent='Checking…';
+  try{
+    await ensureAnon();
+    const g=await getDoc(doc(db,'gyms',code));
+    if(!g.exists()) throw Object.assign(new Error('bad'),{code:'bad-id'});
+    const ownerUid=g.data().ownerUid;
+    await setDoc(doc(db,'claims',auth.currentUser.uid),{ownerUid,memberId:num,pin});
+    S={ownerUid,memberId:num,gymCode:code};
+    localStorage.setItem(KEY,JSON.stringify(S));
+    await showHome();
+  }catch(e){
+    console.error(e);
+    err.textContent = (denied(e)||e.code==='bad-id') ? 'Member ID or PIN is incorrect. Please check with your gym.'
+      : (e.code==='auth/operation-not-allowed'||e.code==='auth/admin-restricted-operation') ? 'Member sign-in is not switched on yet. Please tell your gym owner.'
+      : 'Could not connect. Check your internet and try again.';
+    show('login');
+  }finally{
+    $('loginBtn').disabled=false; $('loginBtn').textContent='Continue';
+  }
+}
+
+/* ---------- Home ---------- */
+async function loadData(){
+  const ms=await getDoc(memberRef());
+  if(!ms.exists()) throw Object.assign(new Error('gone'),{code:'permission-denied'});
+  member=ms.data();
+  try{ const g=await getDoc(doc(db,'gyms',S.gymCode)); gymName=g.exists()?(g.data().gymName||''):''; }catch(e){}
+  const day=ymd(new Date()); today=[];
+  for(let n=1;n<=30;n++){
+    const s=await getDoc(ckRef(`${S.memberId}_${day}_${n}`));
+    if(!s.exists()) break;
+    today.push(s.data());
+  }
+  openSess=today.find(x=>!x.checkOutAt)||null;
+  if(!openSess){
+    // A session started before midnight and still open
+    const last=localStorage.getItem(OPEN_KEY);
+    if(last && last.startsWith(S.memberId+'_')){
+      const s=await getDoc(ckRef(last));
+      if(s.exists()&&!s.data().checkOutAt) openSess=s.data(); else localStorage.removeItem(OPEN_KEY);
+    }
+  }
+}
+
+function isExpired(){ return member&&member.endDate&&member.endDate<ymd(new Date()); }
+
+function render(){
+  $('gymName').textContent=gymName||'Your gym';
+  $('mName').textContent=member.name||'Member';
+  const exp=isExpired();
+  const chip=$('mChip'); chip.textContent=exp?'Expired':'Active'; chip.className='chip '+(exp?'bad':'ok');
+  const idText=`${S.gymCode}-${String(S.memberId).padStart(4,'0')}`;
+  $('mMeta').textContent=`${idText}${member.endDate?' · valid till '+niceDate(member.endDate):''}`;
+
+  const btn=$('actionBtn');
+  if(openSess){
+    $('statusText').textContent="You're checked in";
+    btn.textContent='Check out'; btn.className='btn big out'; btn.disabled=false;
+  }else{
+    $('statusText').textContent=exp?'Membership expired':'Ready to train?';
+    btn.textContent='Check in'; btn.className='btn big'; btn.disabled=!!exp;
+  }
+  $('homeErr').textContent = (!openSess&&exp) ? 'Your membership has expired. Please renew with your gym.' : '';
+  renderTimes();
+
+  const list=$('todayList'); list.innerHTML='';
+  if(!today.length){ list.innerHTML='<div class="muted">No visits yet today.</div>'; }
+  today.forEach(x=>{
+    const a=tsMs(x.checkInAt), b=tsMs(x.checkOutAt);
+    const row=document.createElement('div'); row.className='sess';
+    const l=document.createElement('span'); l.textContent=a?`${fmtTime(a)} → ${b?fmtTime(b):'in gym'}`:'—';
+    const r=document.createElement('span'); r.className='muted'; r.textContent=a?dur((b||Date.now())-a):'';
+    row.append(l,r); list.append(row);
+  });
+}
+
+function renderTimes(){
+  if(openSess){
+    const a=tsMs(openSess.checkInAt)||Date.now();
+    $('timerText').textContent=dur(Date.now()-a);
+    $('sinceText').textContent=`Since ${fmtTime(a)}`;
+  }else{
+    $('timerText').textContent='';
+    $('sinceText').textContent='';
+  }
+}
+
+async function showHome(){
+  await loadData();
+  show('home'); render();
+  clearInterval(tick); tick=setInterval(()=>{ if(openSess){ renderTimes(); } },30000);
+}
+
+async function act(){
+  if(busy) return; busy=true;
+  const btn=$('actionBtn'), err=$('homeErr'); err.textContent=''; btn.disabled=true;
+  try{
+    if(openSess){
+      await updateDoc(ckRef(openSess.id),{checkOutAt:serverTimestamp()});
+      localStorage.removeItem(OPEN_KEY);
+    }else{
+      if(isExpired()) throw Object.assign(new Error('expired'),{code:'expired'});
+      const now=new Date(), day=ymd(now), id=`${S.memberId}_${day}_${today.length+1}`;
+      await setDoc(ckRef(id),{id,memberId:S.memberId,date:day,time:hhmm(now),checkInAt:serverTimestamp(),checkOutAt:null,source:'member'});
+      localStorage.setItem(OPEN_KEY,id);
+    }
+    await loadData(); render();
+  }catch(e){
+    console.error(e);
+    err.textContent = e.code==='expired' ? 'Your membership has expired. Please renew with your gym.'
+      : denied(e) ? 'Could not save. Your access may have been reset by the gym. Try again, or log out and log in with your new PIN.'
+      : 'Could not connect. Check your internet and try again.';
+    try{ await loadData(); render(); }catch(_){}
+    $('homeErr').textContent=err.textContent;
+  }finally{ busy=false; btn.disabled = !openSess && isExpired(); }
+}
+
+async function logout(){
+  clearInterval(tick);
+  try{ if(auth.currentUser) await deleteDoc(doc(db,'claims',auth.currentUser.uid)); }catch(e){}
+  try{ await signOut(auth); }catch(e){}
+  localStorage.removeItem(KEY); localStorage.removeItem(OPEN_KEY);
+  S=null; member=null; $('mid').value=''; $('pin').value=''; $('loginErr').textContent='';
+  show('login');
+}
+
+$('loginBtn').addEventListener('click',doLogin);
+$('pin').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+$('mid').addEventListener('keydown',e=>{ if(e.key==='Enter') $('pin').focus(); });
+$('actionBtn').addEventListener('click',act);
+$('logoutBtn').addEventListener('click',logout);
+document.addEventListener('visibilitychange',async()=>{ if(!document.hidden&&S&&!busy){ try{ await loadData(); render(); }catch(e){ if(denied(e)){ await logout(); $('loginErr').textContent='Your access was reset. Ask your gym for the new PIN.'; } } } });
+
+/* ---------- Start ---------- */
+(async()=>{
+  try{
+    await auth.authStateReady();
+    const saved=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(auth.currentUser&&saved){ S=saved; await showHome(); }
+    else show('login');
+  }catch(e){
+    console.error(e);
+    if(denied(e)){ await logout(); $('loginErr').textContent='Your access was reset. Ask your gym for the new PIN.'; }
+    else show('login');
+  }
+})();
+</script>
+</body>
+</html>
