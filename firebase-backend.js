@@ -1,8 +1,8 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {getAuth,setPersistence,browserSessionPersistence,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {getAuth,setPersistence,browserLocalPersistence,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {getFirestore,collection,doc,getDocs,getDoc,setDoc,updateDoc,deleteDoc,runTransaction,writeBatch} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 const app=initializeApp({"apiKey": "AIzaSyAsMliQuvAnF9MRUbfl5B1K207ys4NpYw0", "authDomain": "ironbook-41fb6.firebaseapp.com", "projectId": "ironbook-41fb6", "storageBucket": "ironbook-41fb6.firebasestorage.app", "messagingSenderId": "110718000745", "appId": "1:110718000745:web:83e9759ff1e78870008cf8"}),auth=getAuth(app),db=getFirestore(app),appId="ironbook";
-await setPersistence(auth,browserSessionPersistence);
+await setPersistence(auth,browserLocalPersistence);
 const allowed=new Set(appId==='ironbook'?['members','plans','payments','checkins','settings']:['students','batches','payments','attendance','settings']);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const ref=(c,id)=>{if(!auth.currentUser)throw Error('Please log in first.');return doc(db,'owners',auth.currentUser.uid,'apps',appId,c,String(id))};
