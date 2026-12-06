@@ -1,105 +1,67 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>IronBook — Member check-in</title>
-  <link rel="icon" type="image/png" href="./favicon.png" />
-  <style>
-    :root{--bg:#0b0f19;--card:#111827;--line:#1f2937;--text:#e5e7eb;--muted:#9ca3af;--accent:#a3e635;--accent-ink:#0b0f19;--danger:#f87171;--warn:#fbbf24;--input:#0b0f19}
-    :root[data-theme="light"]{--bg:#f4f5f7;--card:#ffffff;--line:#e5e7eb;--text:#111827;--muted:#6b7280;--accent:#65a30d;--accent-ink:#ffffff;--danger:#dc2626;--warn:#b45309;--input:#ffffff}
-    *{box-sizing:border-box}
-    html,body{margin:0;min-height:100%}
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-    .wrap{max-width:440px;margin:0 auto;padding:24px 18px 40px}
-    .brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:700;font-size:18px}
-    .brand img{width:34px;height:34px;border-radius:9px}
-    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
-    h1{font-size:22px;margin:0 0 4px}
-    p.sub{margin:0 0 18px;color:var(--muted);font-size:14px}
-    label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
-    input{width:100%;padding:13px 14px;font-size:17px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);outline:none}
-    input:focus{border-color:var(--accent)}
-    #mid{text-transform:uppercase;letter-spacing:1px}
-    #pin{letter-spacing:6px}
-    button{font:inherit;cursor:pointer}
-    .btn{width:100%;margin-top:18px;padding:14px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:17px}
-    .btn:disabled{opacity:.55;cursor:not-allowed}
-    .btn.out{background:var(--danger);color:#fff}
-    .btn.big{padding:22px;font-size:22px;border-radius:16px;margin-top:8px}
-    .link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;padding:6px}
-    .err{color:var(--danger);font-size:14px;margin-top:12px;min-height:20px}
-    .center{text-align:center}
-    .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
-    .chip.ok{color:var(--accent);border-color:var(--accent)}
-    .chip.bad{color:var(--danger);border-color:var(--danger)}
-    .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-    .name{font-size:20px;font-weight:700}
-    .muted{color:var(--muted);font-size:14px}
-    .status{font-size:15px;margin:2px 0 10px}
-    .timer{font-size:34px;font-weight:800;margin:4px 0 6px}
-    .sess{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
-    .sess:first-of-type{border-top:0}
-    .hidden{display:none}
-    .foot{margin-top:24px;text-align:center;font-size:13px;color:var(--muted)}
-    a{color:var(--accent)}
-  </style>
-</head>
-<body>
-<div class="wrap">
-  <div class="brand"><img src="./favicon.png" alt="" /><span>IronBook</span></div>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IronBook — Member</title><link rel="icon" type="image/png" href="./favicon.png"><style>
+:root{--bg:#0b0f19;--card:#111827;--line:#1f2937;--text:#e5e7eb;--muted:#9ca3af;--accent:#a3e635;--ink:#0b0f19;--soft:#1a2230;--danger:#f87171;--input:#0b0f19}
+:root[data-theme="light"]{--bg:#f1f5ee;--card:#fff;--line:#e2e8dc;--text:#111827;--muted:#6b7280;--accent:#4d9a1c;--ink:#fff;--soft:#eaf5df;--danger:#dc2626;--input:#fff}
+*{box-sizing:border-box}html,body{margin:0}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+.wrap{max-width:440px;margin:0 auto;padding:0 0 84px;min-height:100vh}.pad{padding:0 16px}
+.hero{background:linear-gradient(135deg,#14532d,#4d9a1c 60%,#a3e635);color:#fff;padding:18px 16px 22px;border-radius:0 0 26px 26px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;margin-bottom:14px}.brand img{width:30px;height:30px;border-radius:8px}
+.hi{font-size:14px;opacity:.9}.nm{font-size:26px;font-weight:800}.sub2{font-size:13px;opacity:.9}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+h2{font-size:18px;margin:0 0 2px}.muted{color:var(--muted);font-size:13px}.center{text-align:center}.hidden{display:none!important}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;padding:13px;font-size:17px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text)}
+#mid{text-transform:uppercase;letter-spacing:1px}#pin{letter-spacing:6px}
+button{font:inherit;cursor:pointer}.btn{width:100%;margin-top:14px;padding:14px;border-radius:14px;border:0;background:var(--accent);color:var(--ink);font-weight:800;font-size:17px}
+.btn:disabled{opacity:.5}.btn.out{background:var(--danger);color:#fff}.btn.big{padding:20px;font-size:21px}
+.err{color:var(--danger);font-size:14px;min-height:18px;margin-top:10px}.link{background:none;border:0;color:var(--muted);text-decoration:underline;padding:8px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--soft);color:var(--accent)}.pill.bad{color:var(--danger)}
+.timer{font-size:38px;font-weight:800;margin:4px 0}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sess{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.sess:first-child{border-top:0}
+.ring{display:flex;align-items:center;gap:18px}.stat{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:10px}.bars div{flex:1;text-align:center;font-size:11px;color:var(--muted)}.bars i{display:block;background:var(--accent);border-radius:6px 6px 0 0;margin-bottom:4px;min-height:3px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.chip{white-space:nowrap;padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--text);font-weight:600}.chip.on{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.ex{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:var(--text);text-align:left;font-size:15px}.ex:first-child{border-top:0}
+.tick{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;color:var(--ink)}.tick.on{background:var(--accent);border-color:var(--accent)}
+.li{display:flex;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line);font-size:15px;color:var(--text);text-decoration:none}.li:first-child{border-top:0}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;max-width:440px;margin:0 auto;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0))}
+.tabs button{flex:1;background:none;border:0;color:var(--muted);padding:8px 2px;border-radius:12px;font-size:12px;font-weight:600}.tabs button b{display:block;font-size:20px}.tabs button.on{background:var(--soft);color:var(--accent)}
+a{color:var(--accent)}
+</style></head><body><div class="wrap">
+<div id="loginView" class="hidden pad"><div class="brand" style="margin:22px 0 4px"><img src="./favicon.png" alt="">IronBook</div>
+<div class="card"><h2>Member check-in</h2><p class="muted">Enter the Member ID and PIN your gym gave you.</p>
+<label for="mid">Member ID</label><input id="mid" autocomplete="off" autocapitalize="characters" placeholder="e.g. K7QX2A-0005">
+<label for="pin">PIN (6 digits)</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
+<div id="loginErr" class="err" role="alert"></div><button id="loginBtn" class="btn" type="button">Continue</button></div>
+<div class="center"><a href="./index.html">Gym owner? Log in here</a></div></div>
 
-  <!-- Login -->
-  <div id="loginView" class="hidden">
-    <div class="card">
-      <h1>Member check-in</h1>
-      <p class="sub">Enter the Member ID and PIN your gym gave you.</p>
-      <label for="mid">Member ID</label>
-      <input id="mid" autocomplete="off" autocapitalize="characters" placeholder="e.g. K7QX2A-0005" />
-      <label for="pin">PIN (6 digits)</label>
-      <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••" />
-      <div id="loginErr" class="err" role="alert"></div>
-      <button id="loginBtn" class="btn" type="button">Continue</button>
-    </div>
-    <div class="center"><a href="./index.html">Gym owner? Log in here</a></div>
-  </div>
+<div id="homeView" class="hidden">
+<div class="hero"><div class="brand"><img src="./favicon.png" alt="">IronBook</div><div class="hi">Welcome back!</div><div class="nm" id="mName"></div><div class="sub2" id="gymName"></div></div>
+<div class="pad">
+<section id="tab-home"><div class="card center"><div class="row"><b>Check-in</b><span class="pill" id="mChip"></span></div>
+<div class="muted" id="statusText" style="margin-top:6px"></div><div class="timer" id="timerText"></div><div class="muted" id="sinceText"></div>
+<button id="actionBtn" class="btn big" type="button"></button><div id="homeErr" class="err" role="alert"></div></div>
+<div class="card"><b>Today</b><div id="todayList" style="margin-top:6px"></div></div></section>
 
-  <!-- Home -->
-  <div id="homeView" class="hidden">
-    <div class="card">
-      <div class="muted" id="gymName"></div>
-      <div class="row" style="margin-top:4px">
-        <div class="name" id="mName"></div>
-        <span class="chip" id="mChip"></span>
-      </div>
-      <div class="muted" id="mMeta" style="margin-top:2px"></div>
-    </div>
+<section id="tab-cal" class="hidden"><div class="card"><div class="row"><h2>Attendance</h2><span class="muted" id="calMonth"></span></div>
+<div class="ring"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)"/><text id="ringTxt" x="60" y="66" text-anchor="middle" font-size="24" font-weight="800" fill="var(--text)">0%</text></svg>
+<div style="flex:1"><div class="stat"><span><i class="dot" style="background:var(--accent)"></i>Present</span><b id="cPres">0</b></div><div class="stat"><span><i class="dot" style="background:var(--danger)"></i>Absent</span><b id="cAbs">0</b></div><div class="stat" style="border-top:1px solid var(--line)"><span>Total days</span><b id="cTot">0</b></div></div></div></div>
+<div class="card"><b>Visits by weekday</b><div class="bars" id="bars"></div></div></section>
 
-    <div class="card center">
-      <div class="status" id="statusText"></div>
-      <div class="timer" id="timerText"></div>
-      <div class="muted" id="sinceText"></div>
-      <button id="actionBtn" class="btn big" type="button"></button>
-      <div id="homeErr" class="err" role="alert"></div>
-    </div>
+<section id="tab-sch" class="hidden"><div class="card"><h2>My workout schedule</h2><p class="muted">Pick a body part and tick your exercises.</p>
+<div class="chips" id="parts"></div><div id="exList" style="margin-top:8px"></div><button id="saveSch" class="btn" type="button">Save schedule</button><div id="schMsg" class="muted center" style="margin-top:8px"></div></div></section>
 
-    <div class="card">
-      <div style="font-weight:700;margin-bottom:6px">Today</div>
-      <div id="todayList"></div>
-    </div>
-
-    <div class="center">
-      <button id="logoutBtn" class="link" type="button">Log out of this device</button>
-    </div>
-  </div>
-
-  <div class="foot">Powered by IronBook</div>
+<section id="tab-set" class="hidden"><div class="card"><div class="row"><div><h2 id="sName"></h2><span class="pill">Member</span></div></div>
+<div class="muted" style="margin-top:10px">Member ID: <b id="sId" style="color:var(--text)"></b></div>
+<div class="muted">PIN: <b id="sPin" style="color:var(--text);letter-spacing:2px">••••••</b> <button class="link" id="eye" type="button">show</button></div></div>
+<div class="card"><div class="li"><span>Phone</span><b id="sPhone"></b></div><div class="li"><span>Joined</span><b id="sJoin"></b></div><div class="li"><span>Valid till</span><b id="sEnd"></b></div>
+<label for="goal">My goal</label><select id="goal"><option value="">Choose a goal</option><option>Lose weight</option><option>Build muscle</option><option>Get stronger</option><option>Stay fit</option></select>
+<div class="li" style="margin-top:8px"><span>Appearance</span><button class="link" id="theme" type="button">Switch</button></div><a class="li" href="./about.html"><span>About IronBook</span><span>›</span></a></div>
+<button id="logoutBtn" class="btn" type="button" style="background:none;border:2px solid var(--accent);color:var(--accent)">Log out</button></section>
 </div>
-
-<script>
-  try{ if(localStorage.getItem("ironbook-theme")==="light") document.documentElement.setAttribute("data-theme","light"); }catch(e){}
-</script>
-
+<div class="tabs"><button data-t="home" class="on"><b>🏠</b>Home</button><button data-t="cal"><b>📅</b>Calendar</button><button data-t="sch"><b>🏋️</b>Schedule</button><button data-t="set"><b>⚙️</b>Settings</button></div>
+</div></div>
+<script>try{if(localStorage.getItem("ironbook-theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,signInAnonymously,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
@@ -187,15 +149,15 @@ function isExpired(){ return member&&member.endDate&&member.endDate<ymd(new Date
 
 function render(){
   $('gymName').textContent=gymName||'Your gym';
-  $('mName').textContent=member.name||'Member';
+  $('mName').textContent=member.name||'Member';fillSettings();
   const exp=isExpired();
-  const chip=$('mChip'); chip.textContent=exp?'Expired':'Active'; chip.className='chip '+(exp?'bad':'ok');
+  const chip=$('mChip'); chip.textContent=exp?'Expired':'Active'; chip.className='pill'+(exp?' bad':'');
   const idText=`${S.gymCode}-${String(S.memberId).padStart(4,'0')}`;
-  $('mMeta').textContent=`${idText}${member.endDate?' · valid till '+niceDate(member.endDate):''}`;
+  
 
   const btn=$('actionBtn');
   if(openSess){
-    $('statusText').textContent="You're checked in";
+    $('statusText').textContent="You're checked in \u2014 active now";
     btn.textContent='Check out'; btn.className='btn big out'; btn.disabled=false;
   }else{
     $('statusText').textContent=exp?'Membership expired':'Ready to train?';
@@ -271,6 +233,40 @@ $('mid').addEventListener('keydown',e=>{ if(e.key==='Enter') $('pin').focus(); }
 $('actionBtn').addEventListener('click',act);
 $('logoutBtn').addEventListener('click',logout);
 document.addEventListener('visibilitychange',async()=>{ if(!document.hidden&&S&&!busy){ try{ await loadData(); render(); }catch(e){ if(denied(e)){ await logout(); $('loginErr').textContent='Your access was reset. Ask your gym for the new PIN.'; } } } });
+
+
+/* ---------- tabs, calendar, schedule, settings ---------- */
+const PRE={Legs:['Squats \u2013 3 \u00D7 15','Leg Press \u2013 3 \u00D7 15','Lunges \u2013 3 \u00D7 12','Calf Raises \u2013 4 \u00D7 20'],Back:['Pull-ups \u2013 3 \u00D7 8','Lat Pulldown \u2013 3 \u00D7 12','Seated Row \u2013 3 \u00D7 12','Deadlift \u2013 3 \u00D7 8'],Chest:['Bench Press \u2013 3 \u00D7 10','Incline Press \u2013 3 \u00D7 12','Push-ups \u2013 3 \u00D7 15','Cable Fly \u2013 3 \u00D7 12'],Shoulder:['Overhead Press \u2013 3 \u00D7 10','Lateral Raise \u2013 3 \u00D7 15','Front Raise \u2013 3 \u00D7 12','Shrugs \u2013 3 \u00D7 15']};
+let sch={},part='Legs',goal='',calDone=false,prefsDone=false;
+const prefsRef=()=>doc(db,'owners',S.ownerUid,'apps','ironbook','memberPrefs',String(S.memberId));
+function fillSettings(){ $('sName').textContent=member.name||''; $('sId').textContent=`${S.gymCode}-${String(S.memberId).padStart(4,'0')}`; $('sPhone').textContent=member.phone||'\u2014'; $('sJoin').textContent=member.startDate?niceDate(member.startDate):'\u2014'; $('sEnd').textContent=member.endDate?niceDate(member.endDate):'\u2014'; $('goal').value=goal; }
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['home','cal','sch','set'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.t));
+  if(b.dataset.t==='cal')loadCal(); if(b.dataset.t==='sch'||b.dataset.t==='set')loadPrefs();
+}));
+async function loadCal(){
+  const now=new Date(), y=now.getFullYear(), mo=now.getMonth(); $('calMonth').textContent=MON[mo]+' '+y;
+  let from=1; if(member.startDate&&member.startDate.slice(0,7)===ymd(now).slice(0,7)) from=Number(member.startDate.slice(8,10)); else if(member.startDate&&member.startDate>ymd(now).slice(0,7)+'-31') from=now.getDate()+1;
+  const days=[]; for(let d=from;d<=now.getDate();d++) days.push(d);
+  const res=await Promise.all(days.map(d=>getDoc(ckRef(`${S.memberId}_${y}-${two(mo+1)}-${two(d)}_1`)).then(s=>s.exists()?d:0).catch(()=>0)));
+  const pres=res.filter(Boolean), tot=days.length, pct=tot?Math.round(pres.length/tot*100):0;
+  $('cPres').textContent=pres.length+' days'; $('cAbs').textContent=(tot-pres.length)+' days'; $('cTot').textContent=tot+' days'; $('ringTxt').textContent=pct+'%'; $('ringArc').setAttribute('stroke-dasharray',`${314*pct/100} 314`);
+  const wk=[0,0,0,0,0,0,0]; pres.forEach(d=>{wk[(new Date(y,mo,d).getDay()+6)%7]++}); const mx=Math.max(1,...wk);
+  $('bars').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((n,i)=>`<div><i style="height:${wk[i]/mx*90}px"></i>${n}</div>`).join('');
+}
+async function loadPrefs(){ if(!prefsDone){ prefsDone=true; try{ const s=await getDoc(prefsRef()); if(s.exists()){ sch=s.data().schedule||{}; goal=s.data().goal||''; } }catch(e){} $('goal').value=goal; } renderSch(); }
+function renderSch(){
+  $('parts').innerHTML=Object.keys(PRE).map(p=>`<button class="chip${p===part?' on':''}" data-p="${p}">${p}</button>`).join('');
+  const sel=sch[part]||[]; $('exList').innerHTML=PRE[part].map((e,i)=>`<button class="ex" data-i="${i}"><span class="tick${sel.includes(e)?' on':''}">${sel.includes(e)?'\u2713':''}</span>${e}</button>`).join('');
+  $('parts').querySelectorAll('button').forEach(b=>b.onclick=()=>{part=b.dataset.p;renderSch()});
+  $('exList').querySelectorAll('button').forEach(b=>b.onclick=()=>{const e=PRE[part][b.dataset.i],a=sch[part]||[];sch[part]=a.includes(e)?a.filter(x=>x!==e):[...a,e];renderSch()});
+}
+async function savePrefs(msgEl){ try{ await setDoc(prefsRef(),{memberId:S.memberId,schedule:sch,goal}); if(msgEl)msgEl.textContent='Saved \u2713'; }catch(e){ if(msgEl)msgEl.textContent='Could not save. Try again.'; } }
+$('saveSch').addEventListener('click',()=>savePrefs($('schMsg')));
+$('goal').addEventListener('change',e=>{goal=e.target.value;savePrefs(null)});
+let shown=false; $('eye').addEventListener('click',()=>{shown=!shown;$('sPin').textContent=shown?(member.pin||''):'\u2022\u2022\u2022\u2022\u2022\u2022';$('eye').textContent=shown?'hide':'show'});
+$('theme').addEventListener('click',()=>{const l=document.documentElement.getAttribute('data-theme')==='light';if(l)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme','light');try{localStorage.setItem('ironbook-theme',l?'dark':'light')}catch(e){}});
 
 /* ---------- Start ---------- */
 (async()=>{
