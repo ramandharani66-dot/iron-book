@@ -1,6 +1,6 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,setPersistence,browserLocalPersistence,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,signOut,updateProfile} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {getFirestore,collection,doc,getDocs,getDoc,setDoc,updateDoc,deleteDoc,runTransaction,writeBatch} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {getFirestore,collection,doc,getDocs,getDoc,setDoc,updateDoc,deleteDoc,runTransaction,writeBatch,addDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 const app=initializeApp({"apiKey": "AIzaSyAsMliQuvAnF9MRUbfl5B1K207ys4NpYw0", "authDomain": "ironbook-41fb6.firebaseapp.com", "projectId": "ironbook-41fb6", "storageBucket": "ironbook-41fb6.firebasestorage.app", "messagingSenderId": "110718000745", "appId": "1:110718000745:web:83e9759ff1e78870008cf8"}),auth=getAuth(app),db=getFirestore(app),appId="ironbook";
 await setPersistence(auth,browserLocalPersistence);
 const allowed=new Set(appId==='ironbook'?['members','plans','payments','checkins','settings']:['students','batches','payments','attendance','settings']);
@@ -85,6 +85,13 @@ async function request(method,path,data={}){
   await ensureSettings(data);try{await ensureGymCode()}catch(e){console.warn('Gym code setup failed',e)}return response({token:await result.user.getIdToken(),user:{id:result.user.uid,name:result.user.displayName||'Owner',email:result.user.email}});
  }
  if(!auth.currentUser)throw Error('Please log in first.');
+ if(path==='/api/subscription'&&method==='GET'){const s=await getDoc(doc(db,'subscriptions',auth.currentUser.uid));return response({sub:s.exists()?s.data():null,createdAt:Date.parse(auth.currentUser.metadata?.creationTime||'')||null,email:auth.currentUser.email||''})}
+ if(path==='/api/subscription/request'&&method==='POST'){
+  const utr=String(data.utr||'').replace(/\s/g,'');
+  if(!/^\d{12}$/.test(utr))throw Error('UTR must be 12 digits.');
+  await addDoc(collection(db,'subRequests'),{ownerUid:auth.currentUser.uid,email:auth.currentUser.email||'',gymName:String(data.gymName||'').slice(0,60),amount:49,utr,status:'pending',createdAt:serverTimestamp()});
+  return response({ok:true});
+ }
  const parts=path.split('/').filter(Boolean),c=parts[1],id=parts[2];if(parts[0]!=='api'||!allowed.has(c))throw Error('Unsupported data endpoint: '+path);
  if(appId==='ironbook'&&c==='members'&&id==='join'&&method==='POST')return response(await memberAction(null,data));
  if(appId==='ironbook'&&c==='members'&&parts[3]==='renew'&&method==='POST')return response(await memberAction(id,data));
