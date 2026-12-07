@@ -251,7 +251,7 @@ $('calHead').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div 
 $('pm').onclick=()=>{vm--;if(vm<0){vm=11;vy--}loadCal()}; $('nm').onclick=()=>{vm++;if(vm>11){vm=0;vy++}loadCal()};
 async function loadCal(){
   const now=new Date(); if(vy==null){vy=now.getFullYear();vm=now.getMonth()}
-  const isCur=vy===now.getFullYear()&&vm===now.getMonth(), dim=new Date(vy,vm+1,0).getDate(); $('calMonth').textContent=MON[vm]+' '+vy; $('nm').disabled=isCur;
+  const isCur=vy===now.getFullYear()&&vm===now.getMonth(), dim=new Date(vy,vm+1,0).getDate(); $('calMonth').textContent=MON[vm]+' '+vy; $('nm').disabled=((vy-now.getFullYear())*12+vm-now.getMonth())>=12;
   let first=1; if(member.startDate){const [sy,sm,sd]=member.startDate.split('-').map(Number); if(vy<sy||(vy===sy&&vm+1<sm))first=dim+1; else if(vy===sy&&vm+1===sm)first=sd;}
   const last=isCur?now.getDate():(new Date(vy,vm,1)>now?0:dim), key=vy+'-'+vm; let pres=calCache[key];
   if(!pres||isCur){ const days=[]; for(let d=first;d<=last;d++)days.push(d);
