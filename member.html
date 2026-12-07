@@ -200,11 +200,11 @@ async function loadData(){
   if(!ms.exists()) throw Object.assign(new Error('gone'),{code:'permission-denied'});
   member=ms.data();
   try{ const g=await getDoc(doc(db,'gyms',S.gymCode)); gymName=g.exists()?(g.data().gymName||''):''; }catch(e){}
-  const day=ymd(new Date()); today=[];
+  const day=ymd(new Date()); today=[]; lastN=0;
   for(let n=1;n<=30;n++){
     const s=await getDoc(ckRef(`${S.memberId}_${day}_${n}`));
-    if(!s.exists()) break;
-    today.push(s.data());
+    if(!s.exists()) continue;
+    today.push(s.data()); lastN=n;
   }
   openSess=today.find(x=>!x.checkOutAt)||null;
   if(!openSess){
@@ -253,7 +253,7 @@ async function act(){
       localStorage.removeItem(OPEN_KEY);
     }else{
       if(isExpired()) throw Object.assign(new Error('expired'),{code:'expired'});
-      const now=new Date(), day=ymd(now), id=`${S.memberId}_${day}_${today.length+1}`;
+      const now=new Date(), day=ymd(now), id=`${S.memberId}_${day}_${lastN+1}`;
       await setDoc(ckRef(id),{id,memberId:S.memberId,date:day,time:hhmm(now),checkInAt:serverTimestamp(),checkOutAt:null,source:'member'});
       localStorage.setItem(OPEN_KEY,id);
     }
@@ -286,7 +286,7 @@ document.addEventListener('visibilitychange',async()=>{ if(!document.hidden&&S&&
 
 
 /* ---------- tabs, calendar, schedule, settings ---------- */
-let vy=null,vm=null;const calCache={};
+let vy=null,vm=null,lastN=0;const calCache={};
 const prefsRef=()=>doc(db,'owners',S.ownerUid,'apps','ironbook','memberPrefs',String(S.memberId));
 const avKey=()=>'ironbook-avatar-'+S.memberId;
 function fillSettings(){ $('sName').textContent=member.name||''; $('sId').textContent=`${S.gymCode}-${String(S.memberId).padStart(4,'0')}`; $('sPhone').textContent=member.phone||'\u2014'; $('sEnd').textContent=member.endDate?niceDate(member.endDate):'\u2014';
@@ -330,7 +330,8 @@ async function loadPrefs(){
 }
 async function doSave(){ $('schMsg').textContent='Saving\u2026'; try{ await setDoc(prefsRef(),{memberId:S.memberId,schedule:{byDate:sched},goal:''}); $('schMsg').textContent='Saved \u2713'; }catch(e){ $('schMsg').textContent='Could not save. Try again.'; } }
 function queueSave(){ clearTimeout(saveT); $('schMsg').textContent='Saving\u2026'; saveT=setTimeout(doSave,700); }
-const exRow=(k,i,e)=>`<div class="ex2"><button class="rd${e.k?' on':''}" data-tick="${k}|${i}" aria-label="Mark complete"></button><span class="${e.k?'done':''}" style="flex:1">${e.n} \u2013 ${e.s} \u00D7 ${e.r}</span>${planOpen?`<button class="x" data-rm="${k}|${i}">\u00D7</button>`:''}</div>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const exRow=(k,i,e)=>`<div class="ex2"><button class="rd${e.k?' on':''}" data-tick="${k}|${i}" aria-label="Mark complete"></button><span class="${e.k?'done':''}" style="flex:1">${esc(e.n)} \u2013 ${esc(e.s)} \u00D7 ${esc(e.r)}</span>${planOpen?`<button class="x" data-rm="${k}|${i}">\u00D7</button>`:''}</div>`;
 function renderSch(){
     if(planOpen){
     const e=new Date(wkStart); e.setDate(e.getDate()+6);
