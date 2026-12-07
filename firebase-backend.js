@@ -1,5 +1,5 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {getAuth,setPersistence,browserLocalPersistence,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {getAuth,setPersistence,browserLocalPersistence,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,signOut,updateProfile} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {getFirestore,collection,doc,getDocs,getDoc,setDoc,updateDoc,deleteDoc,runTransaction,writeBatch} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 const app=initializeApp({"apiKey": "AIzaSyAsMliQuvAnF9MRUbfl5B1K207ys4NpYw0", "authDomain": "ironbook-41fb6.firebaseapp.com", "projectId": "ironbook-41fb6", "storageBucket": "ironbook-41fb6.firebasestorage.app", "messagingSenderId": "110718000745", "appId": "1:110718000745:web:83e9759ff1e78870008cf8"}),auth=getAuth(app),db=getFirestore(app),appId="ironbook";
 await setPersistence(auth,browserLocalPersistence);
@@ -153,5 +153,30 @@ window.IronFirebase = {
 
       throw error;
     }
+  }
+};
+
+/* ---------- Google sign-in for gym owners ---------- */
+window.IronFirebase.loginWithGoogle = async function () {
+  try {
+    await auth.authStateReady();
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const result = await signInWithPopup(auth, provider);
+    const u = result.user;
+    await ensureSettings({ name: u.displayName || '', email: u.email });
+    try { await ensureGymCode(); } catch (e) { console.warn('Gym code setup failed', e); }
+    return { user: { id: u.uid, name: u.displayName || 'Owner', email: u.email } };
+  } catch (error) {
+    console.error('Google sign-in failed:', { code: error?.code, message: error?.message });
+    const messages = {
+      'auth/popup-closed-by-user': 'Sign-in was cancelled.',
+      'auth/cancelled-popup-request': 'Sign-in was cancelled.',
+      'auth/popup-blocked': 'Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',
+      'auth/unauthorized-domain': 'This website is not allowed for Google sign-in yet. Add the site address under Firebase Authentication > Settings > Authorized domains.',
+      'auth/operation-not-allowed': 'Google sign-in is not turned on in Firebase yet.',
+      'auth/network-request-failed': 'Network error. Check your connection and try again.'
+    };
+    throw new Error(messages[error?.code] || 'Google sign-in failed. Please try again.');
   }
 };
