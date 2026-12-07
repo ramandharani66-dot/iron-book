@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Subscribe — IronBook</title>
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <style>
+    :root{--bg:#0b0f19;--card:#111827;--line:#1f2937;--text:#e5e7eb;--muted:#9ca3af;--lime:#a3e635;--ink:#0b0f19;--red:#f87171}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#1d3d17 0%,var(--bg) 60%);color:var(--text);min-height:100vh;padding:24px 16px 40px}
+    .wrap{max-width:480px;margin:0 auto}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;margin-bottom:18px}
+    .brand img{width:38px;height:38px;border-radius:11px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px}
+    h1{font-size:26px;margin:0 0 4px}
+    h2{font-size:18px;margin:0 0 6px}
+    .muted{color:var(--muted);font-size:14px;line-height:1.5}
+    .price{font-size:40px;font-weight:800;margin:10px 0 4px}
+    ul{margin:8px 0 0;padding:0;list-style:none;color:var(--muted);font-size:14px}
+    li{padding:4px 0} li::before{content:"\2713  ";color:var(--lime);font-weight:800}
+    .upi{font-size:18px;font-weight:800;color:var(--lime);word-break:break-all}
+    .qr{display:block;width:220px;max-width:100%;margin:14px auto;border-radius:14px;background:#fff;padding:8px}
+    label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+    input{width:100%;padding:13px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:#0b1220;color:var(--text);font-family:inherit}
+    input:focus{outline:none;border-color:var(--lime)}
+    .btn{width:100%;margin-top:14px;padding:14px;border-radius:14px;border:0;background:var(--lime);color:var(--ink);font-weight:800;font-size:16px;cursor:pointer;font-family:inherit}
+    .btn:disabled{opacity:.6;cursor:wait}
+    .msg{margin-top:12px;font-size:14px;min-height:20px}
+    .err{color:var(--red)} .ok{color:var(--lime)}
+    .pill{display:inline-block;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#1a2a16;color:var(--lime)}
+    .pill.bad{background:#2a1515;color:var(--red)}
+    a{color:var(--lime)}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><img src="./favicon.png" alt="" />IronBook</div>
+
+  <div class="card" id="statusCard">
+    <div class="muted">Checking your plan…</div>
+  </div>
+
+  <div class="card">
+    <h1>Monthly plan</h1>
+    <div class="price">₹<span id="priceTxt">49</span><span class="muted" style="font-size:16px"> / month</span></div>
+    <ul>
+      <li>Unlimited members and plans</li>
+      <li>Check-in and check-out for members</li>
+      <li>Member app with attendance and workout plan</li>
+      <li>Payments, renewals and reports</li>
+    </ul>
+  </div>
+
+  <div class="card hidden" id="payCard">
+    <h2>1. Pay ₹49</h2>
+    <p class="muted">Scan the QR code, or pay to this UPI ID with any UPI app.</p>
+    <img class="qr" src="./upi-qr.png" alt="UPI QR code" />
+    <div class="upi" id="upiId">yourname@upi</div>
+
+    <h2 style="margin-top:20px">2. Enter your payment reference</h2>
+    <p class="muted">After paying, copy the 12-digit UTR (transaction ID) from your UPI app.</p>
+    <label for="utr">UTR / transaction ID (12 digits)</label>
+    <input id="utr" inputmode="numeric" maxlength="14" placeholder="e.g. 412345678901" />
+    <label for="amt">Amount paid (₹)</label>
+    <input id="amt" value="49" readonly />
+    <button id="submitBtn" class="btn" type="button">Submit payment for approval</button>
+    <div id="msg" class="msg"></div>
+  </div>
+
+  <div class="muted" style="text-align:center"><a href="./index.html">Back to IronBook</a></div>
+</div>
+
+<script type="module">
+  // ===== Change these to your own details =====
+  const UPI_ID = "yourname@upi";
+  // ============================================
+  const LAUNCH = Date.parse("2026-12-07T00:00:00+05:30");
+  const TRIAL_DAYS = 14, DAY = 864e5;
+  const $ = (id) => document.getElementById(id);
+  const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+  const fmt = (s) => { const [y,m,d] = s.split("-").map(Number); return `${d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1]} ${y}`; };
+  $("upiId").textContent = UPI_ID;
+
+  function subStatus(info) {
+    const sub = info.sub || {};
+    if (sub.paidUntil && sub.paidUntil >= todayStr()) return { state: "paid", until: sub.paidUntil };
+    const start = Math.max(info.createdAt || 0, LAUNCH);
+    const end = sub.trialEnds ? Date.parse(sub.trialEnds) : start + TRIAL_DAYS * DAY;
+    if (Date.now() < end) return { state: "trial", days: Math.max(1, Math.ceil((end - Date.now()) / DAY)) };
+    return { state: "expired" };
+  }
+
+  function showStatus(st) {
+    const c = $("statusCard");
+    if (st.state === "paid") c.innerHTML = `<span class="pill">Plan active</span><h2 style="margin-top:10px">Paid until ${fmt(st.until)}</h2><p class="muted">You can pay again before then to extend.</p>`;
+    else if (st.state === "trial") c.innerHTML = `<span class="pill">Free trial</span><h2 style="margin-top:10px">${st.days} day${st.days>1?"s":""} left</h2><p class="muted">Subscribe before the trial ends to keep using IronBook.</p>`;
+    else c.innerHTML = `<span class="pill bad">Trial ended</span><h2 style="margin-top:10px">Subscribe to continue</h2><p class="muted">Your data is safe. Pay below and your dashboard opens again after approval.</p>`;
+  }
+
+  let gymName = "";
+  (async () => {
+    try {
+      await import("./firebase-backend.js?v=13");
+      const info = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
+      const gyms = await (await window.IronFirebase.request("GET", "/api/settings")).json();
+      gymName = (Array.isArray(gyms) && gyms[0] && gyms[0].gymName) || "";
+      showStatus(subStatus(info));
+      $("payCard").classList.remove("hidden");
+    } catch (e) {
+      $("statusCard").innerHTML = `<h2>Sign in first</h2><p class="muted">Open the sign-in page and log in as a gym owner, then come back here.</p><a href="./index.html">Go to sign-in</a>`;
+    }
+  })();
+
+  $("submitBtn").addEventListener("click", async () => {
+    const msg = $("msg"), btn = $("submitBtn");
+    const utr = $("utr").value.replace(/\s/g, "");
+    msg.className = "msg";
+    if (!/^\d{12}$/.test(utr)) { msg.classList.add("err"); msg.textContent = "UTR must be exactly 12 digits. Check your UPI app's payment details."; return; }
+    btn.disabled = true; btn.textContent = "Sending…";
+    try {
+      await window.IronFirebase.request("POST", "/api/subscription/request", { utr, gymName });
+      msg.classList.add("ok"); msg.textContent = "Thanks! We'll check your payment and activate your plan, usually within 24 hours.";
+      $("utr").value = "";
+    } catch (e) {
+      msg.classList.add("err"); msg.textContent = e.message || "Could not send. Try again.";
+    } finally {
+      btn.disabled = false; btn.textContent = "Submit payment for approval";
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IronBook — Payment approvals</title>
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <style>
+    :root{--bg:#0b0f19;--card:#111827;--line:#1f2937;--text:#e5e7eb;--muted:#9ca3af;--lime:#a3e635;--ink:#0b0f19;--red:#f87171}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);padding:24px 16px}
+    .wrap{max-width:640px;margin:0 auto}
+    h1{font-size:24px;margin:0 0 4px} .muted{color:var(--muted);font-size:14px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+    .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{padding:10px 14px;border-radius:10px;border:0;font-weight:700;cursor:pointer;font-family:inherit}
+    .ok{background:var(--lime);color:var(--ink)} .no{background:transparent;border:1px solid var(--line);color:var(--text)}
+    .btn:disabled{opacity:.5;cursor:wait}
+    .err{color:var(--red)}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Payment approvals</h1>
+  <p class="muted">Check each UTR in your UPI app or bank statement before approving. Approving adds 30 days.</p>
+  <div id="loginBox" class="card hidden">
+    <button id="signin" class="btn ok" type="button">Sign in with Google</button>
+    <div id="loginMsg" class="muted" style="margin-top:8px"></div>
+  </div>
+  <div id="list"></div>
+  <div id="status" class="muted" style="margin-top:12px"></div>
+</div>
+
+<script type="module">
+  import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+  import {getAuth,signInWithPopup,GoogleAuthProvider,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+  import {getFirestore,collection,query,where,getDocs,doc,getDoc,setDoc,updateDoc} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+
+  const ADMIN_EMAIL = 'ramandharani66@gmail.com';
+  const app = initializeApp({"apiKey": "AIzaSyAsMliQuvAnF9MRUbfl5B1K207ys4NpYw0", "authDomain": "ironbook-41fb6.firebaseapp.com", "projectId": "ironbook-41fb6", "storageBucket": "ironbook-41fb6.firebasestorage.app", "messagingSenderId": "110718000745", "appId": "1:110718000745:web:83e9759ff1e78870008cf8"});
+  const auth = getAuth(app), db = getFirestore(app);
+  const $ = (id) => document.getElementById(id);
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+
+  $("signin").addEventListener("click", async () => {
+    $("loginMsg").textContent = "";
+    try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+    catch (e) { $("loginMsg").textContent = "Sign-in failed: " + (e.code || e.message); }
+  });
+
+  onAuthStateChanged(auth, async (u) => {
+    if (!u) { $("loginBox").classList.remove("hidden"); $("list").innerHTML = ""; return; }
+    if (u.email !== ADMIN_EMAIL) {
+      $("list").innerHTML = `<div class="card err">This account is not an admin.</div>`;
+      await signOut(auth); return;
+    }
+    $("loginBox").classList.add("hidden");
+    load();
+  });
+
+  async function load() {
+    $("status").textContent = "Loading pending payments…";
+    try {
+      const snap = await getDocs(query(collection(db, "subRequests"), where("status", "==", "pending")));
+      const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0));
+      $("status").textContent = rows.length ? `${rows.length} pending` : "No pending payments.";
+      $("list").innerHTML = rows.map(r => `
+        <div class="card" data-id="${r.id}">
+          <div class="row"><b>${esc(r.gymName || "Gym")}</b><span class="muted">₹${r.amount}</span></div>
+          <div class="muted">${esc(r.email || "")}</div>
+          <div class="muted">UTR: <b style="color:var(--text)">${esc(r.utr)}</b></div>
+          <div class="muted">Sent: ${r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : "—"}</div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn ok" data-approve="${r.id}" data-owner="${r.ownerUid}" data-utr="${esc(r.utr)}">Approve (+30 days)</button>
+            <button class="btn no" data-reject="${r.id}">Reject</button>
+          </div>
+        </div>`).join("");
+    } catch (e) { $("status").innerHTML = `<span class="err">Could not load: ${esc(e.code || e.message)}</span>`; }
+  }
+
+  $("list").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    b.disabled = true;
+    try {
+      if (b.dataset.approve) {
+        const owner = b.dataset.owner, subRef = doc(db, "subscriptions", owner);
+        const cur = await getDoc(subRef), prev = cur.exists() ? cur.data().paidUntil : null;
+        const today = ymd(new Date());
+        const base = prev && prev >= today ? new Date(prev + "T00:00:00") : new Date();
+        base.setDate(base.getDate() + 30);
+        await setDoc(subRef, { paidUntil: ymd(base), lastUtr: b.dataset.utr, updatedAt: Date.now() }, { merge: true });
+        await updateDoc(doc(db, "subRequests", b.dataset.approve), { status: "approved" });
+      } else if (b.dataset.reject) {
+        await updateDoc(doc(db, "subRequests", b.dataset.reject), { status: "rejected" });
+      }
+      load();
+    } catch (err) { $("status").innerHTML = `<span class="err">Failed: ${esc(err.code || err.message)}</span>`; b.disabled = false; }
+  });
+
+  function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+</script>
+</body>
+</html>
