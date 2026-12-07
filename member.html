@@ -27,6 +27,18 @@ button{font:inherit;cursor:pointer}.btn{width:100%;margin-top:14px;padding:14px;
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;max-width:440px;margin:0 auto;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0))}
 .tabs button{flex:1;background:none;border:0;color:var(--muted);padding:8px 2px;border-radius:12px;font-size:12px;font-weight:600}.tabs button b{display:block;font-size:20px}.tabs button.on{background:var(--soft);color:var(--accent)}
 a{color:var(--accent)}
+.nav{background:var(--soft);border:0;color:var(--text);width:30px;height:30px;border-radius:50%;font-size:18px}.nav:disabled{opacity:.3}
+.g7{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:6px}.g7 .hd{font-size:12px;color:var(--muted);padding:8px 0;border-bottom:1px solid var(--line)}
+.c{height:38px;display:grid;place-items:center;font-size:15px}.c span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center}.c.on span{background:var(--accent);color:var(--ink);font-weight:700}.c.off span{background:var(--danger);color:#fff;font-weight:700}.c.t span{outline:2px solid var(--accent)}
+.lg{display:flex;gap:18px;justify-content:center;margin:10px 0;font-size:14px}
+.days{display:flex;gap:8px}.days button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:600}.days button.on{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.dayc{background:var(--soft);border-radius:14px;padding:12px;margin-top:12px}.add{background:var(--card);border:1px solid var(--line);color:var(--accent);border-radius:99px;padding:5px 12px;font-weight:700;font-size:13px}
+.af{display:grid;grid-template-columns:1fr 54px 54px auto;gap:6px;margin:8px 0}.af input{padding:9px;font-size:14px;border-radius:10px}
+.x{background:none;border:0;color:var(--muted);font-size:18px;margin-left:auto}
+.prof{display:flex;gap:16px;align-items:center}.av{position:relative;width:84px;height:84px;border-radius:50%;background:var(--soft) center/cover;display:grid;place-items:center;font-size:30px;font-weight:800;color:var(--accent);flex:none}
+.cam{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:14px;cursor:pointer}
+.seg{display:flex;background:var(--soft);border-radius:99px;padding:3px}.seg button{border:0;background:none;color:var(--text);padding:7px 14px;border-radius:99px;font-weight:600}.seg button.on{background:var(--accent);color:var(--ink)}
+.timer{font-variant-numeric:tabular-nums;font-size:52px;letter-spacing:1px}
 </style></head><body><div class="wrap">
 <div id="loginView" class="hidden pad"><div class="brand" style="margin:22px 0 4px"><img src="./favicon.png" alt="">IronBook</div>
 <div class="card"><h2>Member check-in</h2><p class="muted">Enter the Member ID and PIN your gym gave you.</p>
@@ -38,28 +50,28 @@ a{color:var(--accent)}
 <div id="homeView" class="hidden">
 <div class="hero"><div class="brand"><img src="./favicon.png" alt="">IronBook</div><div class="hi">Welcome back!</div><div class="nm" id="mName"></div><div class="sub2" id="gymName"></div></div>
 <div class="pad">
-<section id="tab-home"><div class="card center"><div class="row"><b>Check-in</b><span class="pill" id="mChip"></span></div>
-<div class="muted" id="statusText" style="margin-top:6px"></div><div class="timer" id="timerText"></div><div class="muted" id="sinceText"></div>
+<section id="tab-home"><div class="card"><div class="row"><b>⏱️ Check-in</b><span class="pill" id="mChip"></span></div>
+<div class="timer center" id="timerText">00:00:00</div><div class="muted center" id="sinceText"></div><div class="muted center" id="statusText"></div>
 <button id="actionBtn" class="btn big" type="button"></button><div id="homeErr" class="err" role="alert"></div></div>
-<div class="card"><b>Today</b><div id="todayList" style="margin-top:6px"></div></div></section>
+<div class="card"><b>📆 Today</b><div id="todayList" style="margin-top:6px"></div></div></section>
 
-<section id="tab-cal" class="hidden"><div class="card"><div class="row"><h2>Attendance</h2><span class="muted" id="calMonth"></span></div>
-<div class="ring"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)"/><text id="ringTxt" x="60" y="66" text-anchor="middle" font-size="24" font-weight="800" fill="var(--text)">0%</text></svg>
-<div style="flex:1"><div class="stat"><span><i class="dot" style="background:var(--accent)"></i>Present</span><b id="cPres">0</b></div><div class="stat"><span><i class="dot" style="background:var(--danger)"></i>Absent</span><b id="cAbs">0</b></div><div class="stat" style="border-top:1px solid var(--line)"><span>Total days</span><b id="cTot">0</b></div></div></div></div>
-<div class="card"><b>Visits by weekday</b><div class="bars" id="bars"></div></div></section>
+<section id="tab-cal" class="hidden"><div class="card"><div class="row"><b>📅 Attendance</b><span><button class="nav" id="pm" type="button">‹</button> <b id="calMonth" style="margin:0 6px"></b> <button class="nav" id="nm" type="button">›</button></span></div>
+<div class="lg"><span><i class="dot" style="background:var(--accent)"></i>Present</span><span><i class="dot" style="background:var(--danger)"></i>Absent</span></div>
+<div class="g7" id="calHead"></div><div class="g7" id="calGrid"></div></div>
+<div class="card"><div class="ring"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)"/><text id="ringTxt" x="60" y="66" text-anchor="middle" font-size="24" font-weight="800" fill="var(--text)">0%</text></svg>
+<div style="flex:1"><div class="stat"><span><i class="dot" style="background:var(--accent)"></i>Present</span><b id="cPres">0</b></div><div class="stat"><span><i class="dot" style="background:var(--danger)"></i>Absent</span><b id="cAbs">0</b></div><div class="stat" style="border-top:1px solid var(--line)"><span>Total days</span><b id="cTot">0</b></div></div></div></div></section>
 
-<section id="tab-sch" class="hidden"><div class="card"><h2>My workout schedule</h2><p class="muted">Pick a body part and tick your exercises.</p>
-<div class="chips" id="parts"></div><div id="exList" style="margin-top:8px"></div><button id="saveSch" class="btn" type="button">Save schedule</button><div id="schMsg" class="muted center" style="margin-top:8px"></div></div></section>
+<section id="tab-sch" class="hidden"><div class="card"><h2>🏋️ My Workout Plan</h2>
+<div class="row" style="margin-top:12px"><span>Days to Plan:</span><div class="days" id="dayPick"></div></div><div id="dayList"></div>
+<button id="saveSch" class="btn" type="button">✓ Save Plan</button><div id="schMsg" class="muted center" style="margin-top:8px"></div></div></section>
 
-<section id="tab-set" class="hidden"><div class="card"><div class="row"><div><h2 id="sName"></h2><span class="pill">Member</span></div></div>
-<div class="muted" style="margin-top:10px">Member ID: <b id="sId" style="color:var(--text)"></b></div>
-<div class="muted">PIN: <b id="sPin" style="color:var(--text);letter-spacing:2px">••••••</b> <button class="link" id="eye" type="button">show</button></div></div>
-<div class="card"><div class="li"><span>Phone</span><b id="sPhone"></b></div><div class="li"><span>Joined</span><b id="sJoin"></b></div><div class="li"><span>Valid till</span><b id="sEnd"></b></div>
-<label for="goal">My goal</label><select id="goal"><option value="">Choose a goal</option><option>Lose weight</option><option>Build muscle</option><option>Get stronger</option><option>Stay fit</option></select>
-<div class="li" style="margin-top:8px"><span>Appearance</span><button class="link" id="theme" type="button">Switch</button></div><a class="li" href="./about.html"><span>About IronBook</span><span>›</span></a></div>
+<section id="tab-set" class="hidden"><div class="card"><div class="prof"><div class="av" id="av"><span id="avTxt"></span><label class="cam">📷<input type="file" id="avFile" accept="image/*" hidden></label></div>
+<div><h2 id="sName"></h2><div class="muted">Member ID: <b id="sId" style="color:var(--text)"></b></div><div class="muted">Phone: <b id="sPhone" style="color:var(--text)"></b></div><div class="muted">Valid till: <b id="sEnd" style="color:var(--text)"></b></div></div></div>
+<div class="li" style="margin-top:14px"><span>🎨 Appearance</span><div class="seg"><button id="thW" type="button">White</button><button id="thB" type="button">Black</button></div></div>
+<a class="li" href="./about.html"><span>ℹ️ About IronBook</span><span>›</span></a></div>
 <button id="logoutBtn" class="btn" type="button" style="background:none;border:2px solid var(--accent);color:var(--accent)">Log out</button></section>
 </div>
-<div class="tabs"><button data-t="home" class="on"><b>🏠</b>Home</button><button data-t="cal"><b>📅</b>Calendar</button><button data-t="sch"><b>🏋️</b>Schedule</button><button data-t="set"><b>⚙️</b>Settings</button></div>
+<div class="tabs"><button data-t="home" class="on"><b>👤</b>Profile</button><button data-t="cal"><b>📅</b>Calendar</button><button data-t="sch"><b>🏋️</b>Schedule</button><button data-t="set"><b>⚙️</b>Settings</button></div>
 </div></div>
 <script>try{if(localStorage.getItem("ironbook-theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <script type="module">
@@ -148,50 +160,28 @@ async function loadData(){
 function isExpired(){ return member&&member.endDate&&member.endDate<ymd(new Date()); }
 
 function render(){
-  $('gymName').textContent=gymName||'Your gym';
-  $('mName').textContent=member.name||'Member';fillSettings();
-  const exp=isExpired();
-  const chip=$('mChip'); chip.textContent=exp?'Expired':'Active'; chip.className='pill'+(exp?' bad':'');
-  const idText=`${S.gymCode}-${String(S.memberId).padStart(4,'0')}`;
-  
-
+  $('gymName').textContent=gymName||'Your gym'; $('mName').textContent=member.name||'Member';
+  const exp=isExpired(), chip=$('mChip'); chip.textContent=exp?'Expired':'Active'; chip.className='pill'+(exp?' bad':'');
   const btn=$('actionBtn');
-  if(openSess){
-    $('statusText').textContent="You're checked in \u2014 active now";
-    btn.textContent='Check out'; btn.className='btn big out'; btn.disabled=false;
-  }else{
-    $('statusText').textContent=exp?'Membership expired':'Ready to train?';
-    btn.textContent='Check in'; btn.className='btn big'; btn.disabled=!!exp;
-  }
-  $('homeErr').textContent = (!openSess&&exp) ? 'Your membership has expired. Please renew with your gym.' : '';
-  renderTimes();
-
+  if(openSess){ btn.textContent='\u25A0  Check out'; btn.className='btn big out'; btn.disabled=false; $('statusText').textContent="You're checked in"; }
+  else{ btn.textContent='\u25B6  Start Check-in'; btn.className='btn big'; btn.disabled=!!exp; $('statusText').textContent=exp?'Membership expired':''; }
+  $('homeErr').textContent=(!openSess&&exp)?'Your membership has expired. Please renew with your gym.':'';
+  renderTimes(); fillSettings();
   const list=$('todayList'); list.innerHTML='';
-  if(!today.length){ list.innerHTML='<div class="muted">No visits yet today.</div>'; }
-  today.forEach(x=>{
-    const a=tsMs(x.checkInAt), b=tsMs(x.checkOutAt);
-    const row=document.createElement('div'); row.className='sess';
-    const l=document.createElement('span'); l.textContent=a?`${fmtTime(a)} → ${b?fmtTime(b):'in gym'}`:'—';
-    const r=document.createElement('span'); r.className='muted'; r.textContent=a?dur((b||Date.now())-a):'';
-    row.append(l,r); list.append(row);
-  });
+  if(!today.length) list.innerHTML='<div class="muted">No visits yet today.</div>';
+  today.forEach(x=>{ const a=tsMs(x.checkInAt), b=tsMs(x.checkOutAt), row=document.createElement('div'); row.className='sess';
+    const l=document.createElement('span'); l.textContent=a?`${fmtTime(a)} \u2014 ${b?fmtTime(b):'in gym'}`:'\u2014';
+    const r=document.createElement('span'); r.className='muted'; r.textContent=a?dur((b||Date.now())-a):''; row.append(l,r); list.append(row); });
 }
-
 function renderTimes(){
-  if(openSess){
-    const a=tsMs(openSess.checkInAt)||Date.now();
-    $('timerText').textContent=dur(Date.now()-a);
-    $('sinceText').textContent=`Since ${fmtTime(a)}`;
-  }else{
-    $('timerText').textContent='';
-    $('sinceText').textContent='';
-  }
+  if(openSess){ const a=tsMs(openSess.checkInAt)||Date.now(), t=Math.max(0,Math.floor((Date.now()-a)/1000));
+    $('timerText').textContent=`${two(Math.floor(t/3600))}:${two(Math.floor(t%3600/60))}:${two(t%60)}`; $('sinceText').textContent='Since '+fmtTime(a); }
+  else { $('timerText').textContent='00:00:00'; $('sinceText').textContent=''; }
 }
-
 async function showHome(){
   await loadData();
   show('home'); render();
-  clearInterval(tick); tick=setInterval(()=>{ if(openSess){ renderTimes(); } },30000);
+  clearInterval(tick); tick=setInterval(()=>{ if(openSess){ renderTimes(); } },1000);
 }
 
 async function act(){
@@ -236,38 +226,53 @@ document.addEventListener('visibilitychange',async()=>{ if(!document.hidden&&S&&
 
 
 /* ---------- tabs, calendar, schedule, settings ---------- */
-const PRE={Legs:['Squats \u2013 3 \u00D7 15','Leg Press \u2013 3 \u00D7 15','Lunges \u2013 3 \u00D7 12','Calf Raises \u2013 4 \u00D7 20'],Back:['Pull-ups \u2013 3 \u00D7 8','Lat Pulldown \u2013 3 \u00D7 12','Seated Row \u2013 3 \u00D7 12','Deadlift \u2013 3 \u00D7 8'],Chest:['Bench Press \u2013 3 \u00D7 10','Incline Press \u2013 3 \u00D7 12','Push-ups \u2013 3 \u00D7 15','Cable Fly \u2013 3 \u00D7 12'],Shoulder:['Overhead Press \u2013 3 \u00D7 10','Lateral Raise \u2013 3 \u00D7 15','Front Raise \u2013 3 \u00D7 12','Shrugs \u2013 3 \u00D7 15']};
-let sch={},part='Legs',goal='',calDone=false,prefsDone=false;
+let plan={days:3,d:{}},addOpen=0,vy=null,vm=null,prefsDone=false;const calCache={};
 const prefsRef=()=>doc(db,'owners',S.ownerUid,'apps','ironbook','memberPrefs',String(S.memberId));
-function fillSettings(){ $('sName').textContent=member.name||''; $('sId').textContent=`${S.gymCode}-${String(S.memberId).padStart(4,'0')}`; $('sPhone').textContent=member.phone||'\u2014'; $('sJoin').textContent=member.startDate?niceDate(member.startDate):'\u2014'; $('sEnd').textContent=member.endDate?niceDate(member.endDate):'\u2014'; $('goal').value=goal; }
+const avKey=()=>'ironbook-avatar-'+S.memberId;
+function fillSettings(){ $('sName').textContent=member.name||''; $('sId').textContent=`${S.gymCode}-${String(S.memberId).padStart(4,'0')}`; $('sPhone').textContent=member.phone||'\u2014'; $('sEnd').textContent=member.endDate?niceDate(member.endDate):'\u2014';
+  const img=localStorage.getItem(avKey()), av=$('av'); av.style.backgroundImage=img?`url(${img})`:''; $('avTxt').textContent=img?'':(member.name||'?').trim()[0].toUpperCase(); setSeg(); }
+function setSeg(){ const l=document.documentElement.getAttribute('data-theme')==='light'; $('thW').classList.toggle('on',l); $('thB').classList.toggle('on',!l); }
+function setTheme(l){ if(l)document.documentElement.setAttribute('data-theme','light'); else document.documentElement.removeAttribute('data-theme'); try{localStorage.setItem('ironbook-theme',l?'light':'dark')}catch(e){} setSeg(); }
+$('thW').onclick=()=>setTheme(true); $('thB').onclick=()=>setTheme(false);
+$('avFile').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f)return; const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=160; const x=c.getContext('2d'), s=Math.min(im.width,im.height); x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,160,160); try{localStorage.setItem(avKey(),c.toDataURL('image/jpeg',.8))}catch(_){} fillSettings(); }; im.src=URL.createObjectURL(f); });
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
   ['home','cal','sch','set'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.t));
-  if(b.dataset.t==='cal')loadCal(); if(b.dataset.t==='sch'||b.dataset.t==='set')loadPrefs();
+  if(b.dataset.t==='cal')loadCal(); if(b.dataset.t==='sch')loadPrefs();
 }));
+/* Calendar */
+$('calHead').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="hd">${d}</div>`).join('');
+$('pm').onclick=()=>{vm--;if(vm<0){vm=11;vy--}loadCal()}; $('nm').onclick=()=>{vm++;if(vm>11){vm=0;vy++}loadCal()};
 async function loadCal(){
-  const now=new Date(), y=now.getFullYear(), mo=now.getMonth(); $('calMonth').textContent=MON[mo]+' '+y;
-  let from=1; if(member.startDate&&member.startDate.slice(0,7)===ymd(now).slice(0,7)) from=Number(member.startDate.slice(8,10)); else if(member.startDate&&member.startDate>ymd(now).slice(0,7)+'-31') from=now.getDate()+1;
-  const days=[]; for(let d=from;d<=now.getDate();d++) days.push(d);
-  const res=await Promise.all(days.map(d=>getDoc(ckRef(`${S.memberId}_${y}-${two(mo+1)}-${two(d)}_1`)).then(s=>s.exists()?d:0).catch(()=>0)));
-  const pres=res.filter(Boolean), tot=days.length, pct=tot?Math.round(pres.length/tot*100):0;
-  $('cPres').textContent=pres.length+' days'; $('cAbs').textContent=(tot-pres.length)+' days'; $('cTot').textContent=tot+' days'; $('ringTxt').textContent=pct+'%'; $('ringArc').setAttribute('stroke-dasharray',`${314*pct/100} 314`);
-  const wk=[0,0,0,0,0,0,0]; pres.forEach(d=>{wk[(new Date(y,mo,d).getDay()+6)%7]++}); const mx=Math.max(1,...wk);
-  $('bars').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((n,i)=>`<div><i style="height:${wk[i]/mx*90}px"></i>${n}</div>`).join('');
+  const now=new Date(); if(vy==null){vy=now.getFullYear();vm=now.getMonth()}
+  const isCur=vy===now.getFullYear()&&vm===now.getMonth(), dim=new Date(vy,vm+1,0).getDate(); $('calMonth').textContent=MON[vm]+' '+vy; $('nm').disabled=isCur;
+  let first=1; if(member.startDate){const [sy,sm,sd]=member.startDate.split('-').map(Number); if(vy<sy||(vy===sy&&vm+1<sm))first=dim+1; else if(vy===sy&&vm+1===sm)first=sd;}
+  const last=isCur?now.getDate():(new Date(vy,vm,1)>now?0:dim), key=vy+'-'+vm; let pres=calCache[key];
+  if(!pres||isCur){ const days=[]; for(let d=first;d<=last;d++)days.push(d);
+    pres=(await Promise.all(days.map(d=>getDoc(ckRef(`${S.memberId}_${vy}-${two(vm+1)}-${two(d)}_1`)).then(s=>s.exists()?d:0).catch(()=>0)))).filter(Boolean); calCache[key]=pres; }
+  const absent=[]; for(let d=first;d<=last;d++){ if(!pres.includes(d)&&!(isCur&&d===now.getDate())) absent.push(d); }
+  const tot=pres.length+absent.length, pct=tot?Math.round(pres.length/tot*100):0;
+  $('cPres').textContent=pres.length+' days'; $('cAbs').textContent=absent.length+' days'; $('cTot').textContent=tot+' days'; $('ringTxt').textContent=pct+'%'; $('ringArc').setAttribute('stroke-dasharray',`${314*pct/100} 314`);
+  let cells='<div></div>'.repeat((new Date(vy,vm,1).getDay()+6)%7);
+  for(let d=1;d<=dim;d++){ const cl=pres.includes(d)?'on':absent.includes(d)?'off':''; cells+=`<div class="c ${cl}${isCur&&d===now.getDate()?' t':''}"><span>${d}</span></div>`; }
+  $('calGrid').innerHTML=cells;
 }
-async function loadPrefs(){ if(!prefsDone){ prefsDone=true; try{ const s=await getDoc(prefsRef()); if(s.exists()){ sch=s.data().schedule||{}; goal=s.data().goal||''; } }catch(e){} $('goal').value=goal; } renderSch(); }
-function renderSch(){
-  $('parts').innerHTML=Object.keys(PRE).map(p=>`<button class="chip${p===part?' on':''}" data-p="${p}">${p}</button>`).join('');
-  const sel=sch[part]||[]; $('exList').innerHTML=PRE[part].map((e,i)=>`<button class="ex" data-i="${i}"><span class="tick${sel.includes(e)?' on':''}">${sel.includes(e)?'\u2713':''}</span>${e}</button>`).join('');
-  $('parts').querySelectorAll('button').forEach(b=>b.onclick=()=>{part=b.dataset.p;renderSch()});
-  $('exList').querySelectorAll('button').forEach(b=>b.onclick=()=>{const e=PRE[part][b.dataset.i],a=sch[part]||[];sch[part]=a.includes(e)?a.filter(x=>x!==e):[...a,e];renderSch()});
+/* Workout plan */
+async function loadPrefs(){ if(!prefsDone){ prefsDone=true; try{ const s=await getDoc(prefsRef()); if(s.exists()&&s.data().schedule&&s.data().schedule.d) plan=s.data().schedule; }catch(e){} } renderPlan(); }
+function renderPlan(){
+  $('dayPick').innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}" class="${n===plan.days?'on':''}">${n}</button>`).join('');
+  $('dayPick').querySelectorAll('button').forEach(b=>b.onclick=()=>{plan.days=Number(b.dataset.n);renderPlan()});
+  let out=''; for(let i=1;i<=plan.days;i++){ const L=plan.d[i]||[];
+    out+=`<div class="dayc"><div class="row"><b>Day ${i}</b><button class="add" data-add="${i}">+ Add</button></div>`;
+    if(addOpen===i) out+=`<div class="af"><input id="an" placeholder="Exercise" maxlength="40"><input id="as" inputmode="numeric" placeholder="Sets" maxlength="2"><input id="ar" inputmode="numeric" placeholder="Reps" maxlength="3"><button class="add" data-ok="${i}">Add</button></div>`;
+    out+=L.length?L.map((e,k)=>`<button class="ex" data-t="${i}:${k}"><span class="tick${e.k?' on':''}">${e.k?'\u2713':''}</span>${e.n} \u2013 ${e.s} \u00D7 ${e.r}<span class="x" data-r="${i}:${k}">\u00D7</span></button>`).join(''):'<div class="muted" style="margin-top:8px">No exercises yet. Tap + Add.</div>';
+    out+='</div>'; }
+  $('dayList').innerHTML=out; const q=s=>$('dayList').querySelectorAll(s);
+  q('[data-add]').forEach(b=>b.onclick=()=>{addOpen=addOpen===Number(b.dataset.add)?0:Number(b.dataset.add);renderPlan()});
+  q('[data-ok]').forEach(b=>b.onclick=()=>{const n=$('an').value.trim(), s=parseInt($('as').value)||3, r=parseInt($('ar').value)||10; if(!n)return; const i=b.dataset.ok; (plan.d[i]=plan.d[i]||[]).push({n,s,r,k:false}); addOpen=0; renderPlan()});
+  q('.ex').forEach(b=>b.onclick=e=>{const [i,k]=b.dataset.t.split(':'); if(e.target.dataset.r){plan.d[i].splice(Number(k),1)} else plan.d[i][k].k=!plan.d[i][k].k; renderPlan()});
 }
-async function savePrefs(msgEl){ try{ await setDoc(prefsRef(),{memberId:S.memberId,schedule:sch,goal}); if(msgEl)msgEl.textContent='Saved \u2713'; }catch(e){ if(msgEl)msgEl.textContent='Could not save. Try again.'; } }
-$('saveSch').addEventListener('click',()=>savePrefs($('schMsg')));
-$('goal').addEventListener('change',e=>{goal=e.target.value;savePrefs(null)});
-let shown=false; $('eye').addEventListener('click',()=>{shown=!shown;$('sPin').textContent=shown?(member.pin||''):'\u2022\u2022\u2022\u2022\u2022\u2022';$('eye').textContent=shown?'hide':'show'});
-$('theme').addEventListener('click',()=>{const l=document.documentElement.getAttribute('data-theme')==='light';if(l)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme','light');try{localStorage.setItem('ironbook-theme',l?'dark':'light')}catch(e){}});
-
+$('saveSch').addEventListener('click',async()=>{ const m=$('schMsg'); try{ await setDoc(prefsRef(),{memberId:S.memberId,schedule:plan,goal:''}); m.textContent='Saved \u2713'; }catch(e){ m.textContent='Could not save. Try again.'; } });
 /* ---------- Start ---------- */
 (async()=>{
   try{
