@@ -1,65 +1,108 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>IronBook — Gym Membership Manager</title>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IronBook — Sign in</title>
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <style>
+    :root{--bg:#0b0f19;--card:#111827;--card2:#0f1625;--line:#1f2937;--text:#e5e7eb;--muted:#9ca3af;--lime:#a3e635;--ink:#0b0f19}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 16px 24px;background:radial-gradient(1100px 520px at 50% -12%,#1d3d17 0%,var(--bg) 60%)}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+    .brand img{width:40px;height:40px;border-radius:11px}
+    h1{font-size:30px;font-weight:800;margin:30px 0 6px;text-align:center}
+    .sub{color:var(--muted);text-align:center;margin:0 0 30px}
+    .grid{display:grid;gap:16px;width:100%;max-width:840px;grid-template-columns:1fr}
+    @media (min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+    .role{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+    .ico{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:#1a2a16}
+    .role h2{margin:6px 0 0;font-size:22px}
+    .role p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+    .role ul{margin:2px 0 0;padding:0;list-style:none;color:var(--muted);font-size:14px}
+    .role li{padding:3px 0}
+    .role li::before{content:"\2713  ";color:var(--lime);font-weight:800}
+    .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px;border-radius:14px;font-weight:800;font-size:16px;border:0;cursor:pointer;text-decoration:none;margin-top:auto;font-family:inherit}
+    .btn:disabled{opacity:.6;cursor:wait}
+    .btn-google{background:#fff;color:#1f2937}
+    .btn-lime{background:var(--lime);color:var(--ink)}
+    .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+    .g{font-weight:800;font-size:18px;color:#4285F4}
+    .alt{text-align:center;font-size:14px;color:var(--muted)}
+    .alt a{color:var(--lime);font-weight:700;text-decoration:none}
+    .err{color:#f87171;font-size:14px;text-align:center;min-height:18px}
+    .remember{background:var(--card2);border:1px solid #2f4a1f;border-radius:14px;padding:12px 14px;font-size:14px}
+    .foot{margin-top:30px;color:var(--muted);font-size:13px}
+    .foot a{color:var(--muted)}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+  <div class="brand"><img src="./favicon.png" alt="" />IronBook</div>
+  <h1>Welcome to IronBook</h1>
+  <p class="sub">Choose how you want to sign in</p>
 
-    <meta
-      name="description"
-      content="Track gym members, renewals, check-ins and payments."
-    />
+  <div class="grid">
+    <!-- OWNER -->
+    <section class="role">
+      <div class="ico">🏋️</div>
+      <h2>Gym owner</h2>
+      <p>Run your gym in one place: members, plans, payments and check-ins.</p>
+      <div id="rememberBox" class="remember hidden">Welcome back, <b id="rememberName"></b>.</div>
+      <button id="googleBtn" class="btn btn-google" type="button"><span class="g">G</span>Continue with Google</button>
+      <a id="openBtn" class="btn btn-lime hidden" href="./app.html#/">Open dashboard</a>
+      <div class="alt">or <a href="./app.html">sign in with email</a></div>
+      <div id="ownerErr" class="err" role="alert"></div>
+    </section>
 
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1"
-    />
+    <!-- MEMBER -->
+    <section class="role">
+      <div class="ico">🙋</div>
+      <h2>Member</h2>
+      <p>Check in and out, see your attendance and your workout plan.</p>
+      <ul>
+        <li>Sign in with the Member ID and PIN from your gym</li>
+        <li>Register your mobile number once</li>
+      </ul>
+      <a class="btn btn-lime" href="./member.html">Member sign in</a>
+      <div class="alt">Don't have an ID? Ask your gym owner.</div>
+    </section>
+  </div>
 
-    <link rel="icon" type="image/png" href="./favicon.png" />
+  <div class="foot"><a href="./about.html">About</a> · <a href="./privacy.html">Privacy</a></div>
 
-    <link
-      href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&f[]=satoshi@400,500,700&display=swap"
-      rel="stylesheet"
-    />
-
-    <link
-      rel="stylesheet"
-      crossorigin
-      href="./assets/index-DthAY8Bp.css"
-    />
-  </head>
-
-  <body>
-    <div id="root"></div>
-
-    <script type="module">
-      try {
-        await import("./firebase-backend.js?v=10");
-        await import("./assets/index-Dh8Xv2qj.js?v=10");
-      } catch (error) {
-        console.error("IronBook initialization failed:", error);
-
-        const box = document.createElement("pre");
-
-        box.style.cssText =
-          "padding:24px;white-space:pre-wrap;background:#fff;color:#111;";
-
-        box.textContent = [
-          "IronBook could not start.",
-          String(error?.message || error),
-          "Please copy this message and share it for troubleshooting."
-        ].join("\n");
-
-        document.body.appendChild(box);
+  <script>
+    try{
+      var saved = JSON.parse(localStorage.getItem("ironbook-user") || "null");
+      if (saved) {
+        document.getElementById("rememberName").textContent = saved.name || "owner";
+        document.getElementById("rememberBox").classList.remove("hidden");
+        document.getElementById("openBtn").classList.remove("hidden");
+        document.getElementById("googleBtn").textContent = "Switch account";
       }
-    </script>
+    }catch(e){}
+  </script>
 
-    <script>
-      // Apply saved theme (changed from Settings > Appearance). Default: dark.
-      (function () {
-        var saved = null;
-        try { saved = localStorage.getItem("ironbook-theme"); } catch (e) {}
-        document.documentElement.classList.toggle("dark", saved !== "light");
-      })();
-    </script>
-  </body>
+  <script type="module">
+    const btn = document.getElementById("googleBtn");
+    const err = document.getElementById("ownerErr");
+    const label = btn.innerHTML;
+    btn.addEventListener("click", async () => {
+      err.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "Opening Google…";
+      try {
+        await import("./firebase-backend.js?v=11");
+        const { user } = await window.IronFirebase.loginWithGoogle();
+        localStorage.setItem("ironbook-user", JSON.stringify(user));
+        location.href = "./app.html#/";
+      } catch (e) {
+        err.textContent = e.message || "Google sign-in failed. Please try again.";
+        btn.disabled = false;
+        btn.innerHTML = label;
+      }
+    });
+  </script>
+</body>
 </html>
