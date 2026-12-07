@@ -34,7 +34,7 @@
 
     <script type="module">
       try {
-        await import("./firebase-backend.js?v=12");
+        await import("./firebase-backend.js?v=13");
         await import("./assets/index-Dh8Xv2qj.js?v=12");
       } catch (error) {
         console.error("IronBook initialization failed:", error);
@@ -62,5 +62,35 @@
         document.documentElement.classList.toggle("dark", saved !== "light");
       })();
     </script>
-  </body>
+  
+  <script type="module">
+    // Trial, plan and lock (checked on screen; a stricter lock comes with the secure rules step)
+    const LAUNCH = Date.parse("2026-12-07T00:00:00+05:30");   // trials start from this date
+    const TRIAL_DAYS = 14, DAY = 864e5, PRICE = 49;
+    const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+    function subStatus(info) {
+      const sub = info.sub || {};
+      if (sub.paidUntil && sub.paidUntil >= todayStr()) return { state: "paid", until: sub.paidUntil };
+      const start = Math.max(info.createdAt || 0, LAUNCH);
+      const end = sub.trialEnds ? Date.parse(sub.trialEnds) : start + TRIAL_DAYS * DAY;
+      if (Date.now() < end) return { state: "trial", days: Math.max(1, Math.ceil((end - Date.now()) / DAY)) };
+      return { state: "expired" };
+    }
+    const place = (html) => { const d = document.createElement("div"); d.innerHTML = html; document.body.appendChild(d.firstElementChild); };
+    try {
+      await import("./firebase-backend.js?v=13");
+      const info = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
+      const st = subStatus(info);
+      if (st.state === "trial") {
+        place(`<div style="position:fixed;left:12px;bottom:12px;z-index:9998;background:#111827;color:#e5e7eb;border:1px solid #1f2937;border-radius:999px;padding:8px 14px;font:600 13px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3)">Free trial · ${st.days} day${st.days>1?"s":""} left · <a href="./subscribe.html" style="color:#a3e635;text-decoration:none">Subscribe ₹${PRICE}/month</a></div>`);
+      } else if (st.state === "expired") {
+        place(`<div id="lockBox" style="position:fixed;inset:0;z-index:10000;background:rgba(5,8,14,.9);display:grid;place-items:center;padding:16px;font-family:system-ui,sans-serif"><div style="max-width:420px;width:100%;background:#111827;border:1px solid #1f2937;border-radius:20px;padding:24px;color:#e5e7eb;text-align:center"><div style="font-size:40px">🔒</div><h2 style="margin:8px 0">Your free trial has ended</h2><p style="color:#9ca3af">Subscribe for ₹${PRICE} per month to keep using IronBook. Your members and data are safe.</p><a href="./subscribe.html" style="display:block;margin-top:14px;padding:14px;border-radius:14px;background:#a3e635;color:#0b0f19;font-weight:800;text-decoration:none">Subscribe for ₹${PRICE}/month</a><button id="lockOut" style="margin-top:10px;background:none;border:0;color:#9ca3af;text-decoration:underline;cursor:pointer">Log out</button></div></div>`);
+        document.getElementById("lockOut").onclick = async () => {
+          try { await window.IronFirebase.request("POST", "/api/auth/logout"); } catch (e) {}
+          localStorage.removeItem("ironbook-user"); location.replace("./index.html");
+        };
+      }
+    } catch (e) { console.warn("Subscription check skipped:", e?.message || e); }
+  </script>
+</body>
 </html>
