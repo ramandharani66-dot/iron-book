@@ -64,7 +64,7 @@
     </script>
   
   <script type="module">
-    // Trial, plan and lock (checked on screen; a stricter lock comes with the secure rules step)
+    // Trial badge under the page title, a Subscription link under Settings, and the lock
     const LAUNCH = Date.parse("2026-12-07T00:00:00+05:30");   // trials start from this date
     const TRIAL_DAYS = 14, DAY = 864e5, PRICE = 49;
     const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
@@ -77,19 +77,66 @@
       return { state: "expired" };
     }
     const place = (html) => { const d = document.createElement("div"); d.innerHTML = html; document.body.appendChild(d.firstElementChild); };
+    const CARD_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
+    let st = null;
+
+    // Sidebar: add "Subscription" directly below "Settings", using the same style as the other links
+    function placeSubNav() {
+      if (document.getElementById("subNav")) return;
+      const links = [...document.querySelectorAll("a")];
+      const settings = links.find(a => a.textContent.trim() === "Settings");
+      const members = links.find(a => a.textContent.trim() === "Members");
+      if (!settings) return;
+      const holder = settings.closest("li") || settings;
+      const clone = holder.cloneNode(true);
+      const a = clone.tagName === "A" ? clone : clone.querySelector("a");
+      if (!a) return;
+      a.id = "subNav";
+      a.setAttribute("href", "./subscribe.html");
+      a.removeAttribute("aria-current");
+      if (members) a.className = members.className;
+      const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) if (n.nodeValue.trim() === "Settings") n.nodeValue = "Subscription";
+      const svg = a.querySelector("svg");
+      if (svg) {
+        const t = document.createElement("span"); t.innerHTML = CARD_ICON;
+        const icon = t.firstElementChild; icon.setAttribute("class", svg.getAttribute("class") || "");
+        svg.replaceWith(icon);
+      }
+      holder.insertAdjacentElement("afterend", clone);
+    }
+
+    // Under the page title: trial days left (or plan active date)
+    function placeBadge() {
+      if (!st) return;
+      const h = document.querySelector("h1");
+      if (!h) return;
+      let b = document.getElementById("trialBadge");
+      if (!b) {
+        b = document.createElement("span"); b.id = "trialBadge";
+        b.style.cssText = "display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 12px;border-radius:999px;background:#111827;color:#e5e7eb;font:600 12px system-ui,sans-serif;white-space:nowrap";
+      }
+      const link = `<a href="./subscribe.html" style="color:#a3e635;text-decoration:none">Subscribe ₹${PRICE}/month</a>`;
+      const text = st.state === "trial" ? `Free trial · ${st.days} day${st.days > 1 ? "s" : ""} left · ${link}`
+        : st.state === "paid" ? `Plan active until ${st.until}`
+        : `Trial ended · ${link}`;
+      if (b.innerHTML !== text) b.innerHTML = text;
+      if (b.previousElementSibling !== h) h.insertAdjacentElement("afterend", b);
+    }
+    setInterval(() => { placeSubNav(); placeBadge(); }, 700);
+
     try {
       await import("./firebase-backend.js?v=13");
       const info = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
-      const st = subStatus(info);
-      if (st.state === "trial") {
-        place(`<div style="position:fixed;left:12px;bottom:12px;z-index:9998;background:#111827;color:#e5e7eb;border:1px solid #1f2937;border-radius:999px;padding:8px 14px;font:600 13px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3)">Free trial · ${st.days} day${st.days>1?"s":""} left · <a href="./subscribe.html" style="color:#a3e635;text-decoration:none">Subscribe ₹${PRICE}/month</a></div>`);
-      } else if (st.state === "expired") {
+      st = subStatus(info);
+      if (st.state === "expired") {
         place(`<div id="lockBox" style="position:fixed;inset:0;z-index:10000;background:rgba(5,8,14,.9);display:grid;place-items:center;padding:16px;font-family:system-ui,sans-serif"><div style="max-width:420px;width:100%;background:#111827;border:1px solid #1f2937;border-radius:20px;padding:24px;color:#e5e7eb;text-align:center"><div style="font-size:40px">🔒</div><h2 style="margin:8px 0">Your free trial has ended</h2><p style="color:#9ca3af">Subscribe for ₹${PRICE} per month to keep using IronBook. Your members and data are safe.</p><a href="./subscribe.html" style="display:block;margin-top:14px;padding:14px;border-radius:14px;background:#a3e635;color:#0b0f19;font-weight:800;text-decoration:none">Subscribe for ₹${PRICE}/month</a><button id="lockOut" style="margin-top:10px;background:none;border:0;color:#9ca3af;text-decoration:underline;cursor:pointer">Log out</button></div></div>`);
         document.getElementById("lockOut").onclick = async () => {
           try { await window.IronFirebase.request("POST", "/api/auth/logout"); } catch (e) {}
           localStorage.removeItem("ironbook-user"); location.replace("./index.html");
         };
       }
+      placeBadge();
     } catch (e) { console.warn("Subscription check skipped:", e?.message || e); }
   </script>
 </body>
