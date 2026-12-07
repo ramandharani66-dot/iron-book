@@ -103,7 +103,7 @@ a{color:var(--accent)}
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,signInAnonymously,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,collection,query,where,getDocs} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 // Separate named app so a member session never replaces an owner's login in the same browser.
 const app=initializeApp({"apiKey": "AIzaSyAsMliQuvAnF9MRUbfl5B1K207ys4NpYw0", "authDomain": "ironbook-41fb6.firebaseapp.com", "projectId": "ironbook-41fb6", "storageBucket": "ironbook-41fb6.firebasestorage.app", "messagingSenderId": "110718000745", "appId": "1:110718000745:web:83e9759ff1e78870008cf8"},'member');
@@ -308,8 +308,14 @@ async function loadCal(){
   const isCur=vy===now.getFullYear()&&vm===now.getMonth(), dim=new Date(vy,vm+1,0).getDate(); $('calMonth').textContent=MON[vm]+' '+vy; $('nm').disabled=((vy-now.getFullYear())*12+vm-now.getMonth())>=12;
   let first=1; if(member.startDate){const [sy,sm,sd]=member.startDate.split('-').map(Number); if(vy<sy||(vy===sy&&vm+1<sm))first=dim+1; else if(vy===sy&&vm+1===sm)first=sd;}
   const last=isCur?now.getDate():(new Date(vy,vm,1)>now?0:dim), key=vy+'-'+vm; let pres=calCache[key];
-  if(!pres||isCur){ const days=[]; for(let d=first;d<=last;d++)days.push(d);
-    pres=(await Promise.all(days.map(d=>getDoc(ckRef(`${S.memberId}_${vy}-${two(vm+1)}-${two(d)}_1`)).then(s=>s.exists()?d:0).catch(()=>0)))).filter(Boolean); calCache[key]=pres; }
+  if(!pres||isCur){
+    const mk=`${vy}-${two(vm+1)}-`, got=new Set();
+    try{
+      const qs=await getDocs(query(collection(db,'owners',S.ownerUid,'apps','ironbook','checkins'),where('memberId','==',S.memberId)));
+      qs.forEach(d=>{ const x=d.data(); if(String(x.date||'').startsWith(mk)) got.add(Number(String(x.date).slice(8,10))); });
+      pres=[...got].filter(d=>d>=first&&d<=last); calCache[key]=pres;
+    }catch(e){ console.error(e); pres=[]; }
+  }
   const absent=[]; for(let d=first;d<=last;d++){ if(!pres.includes(d)&&!(isCur&&d===now.getDate())) absent.push(d); }
   const tot=pres.length+absent.length, pct=tot?Math.round(pres.length/tot*100):0;
   $('cPres').textContent=pres.length+' days'; $('cAbs').textContent=absent.length+' days'; $('cTot').textContent=tot+' days'; $('ringTxt').textContent=pct+'%'; $('ringArc').setAttribute('stroke-dasharray',`${314*pct/100} 314`);
