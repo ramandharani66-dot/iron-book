@@ -51,6 +51,7 @@ a{color:var(--accent)}
 .acard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
 .hint{font-size:13px;color:var(--muted);margin-top:8px}
 .tiny{font-size:13px;color:var(--muted);text-align:center;margin-top:16px}
+.ghostb{background:var(--soft);color:var(--text);border:1px solid var(--line)}
 </style></head><body><div class="wrap">
 <div id="loginView" class="hidden"><div class="auth">
 <a class="back" href="./index.html">← Back to sign-in</a>
@@ -76,22 +77,26 @@ a{color:var(--accent)}
 <div class="hero"><div class="brand"><img src="./favicon.png" alt="">IronBook</div><div class="hi">Welcome back!</div><div class="nm" id="mName"></div><div class="sub2" id="gymName"></div></div>
 <div class="pad">
 <section id="tab-home"><div class="card"><div class="row"><b>⏱️ Check-in</b><span class="pill" id="mChip"></span></div>
-<div class="timer center" id="timerText">00:00:00</div><div class="muted center" id="sinceText"></div><div class="muted center" id="statusText"></div>
-<button id="actionBtn" class="btn big" type="button"></button><div id="homeErr" class="err" role="alert"></div></div>
+<div class="timer center" id="timerText">00:00:00</div><div class="muted center" id="sinceText"></div><div class="muted center" id="statusText"></div><div class="muted center" id="goalText"></div><div class="muted center" id="breakText"></div>
+<button id="breakBtn" class="btn ghostb" type="button"></button><button id="actionBtn" class="btn big" type="button"></button><div id="homeErr" class="err" role="alert"></div></div>
 <div class="card"><b>📆 Today · <span id="todayDate"></span></b><div id="todayList" style="margin-top:6px"></div></div></section>
 
 <section id="tab-cal" class="hidden"><div class="card"><div class="ring"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)"/><text id="ringTxt" x="60" y="66" text-anchor="middle" font-size="24" font-weight="800" fill="var(--text)">0%</text></svg>
 <div style="flex:1"><div class="stat"><span><i class="dot" style="background:var(--accent)"></i>Present</span><b id="cPres">0</b></div><div class="stat"><span><i class="dot" style="background:var(--danger)"></i>Absent</span><b id="cAbs">0</b></div><div class="stat" style="border-top:1px solid var(--line)"><span>Total days</span><b id="cTot">0</b></div></div></div></div>
 <div class="card"><div class="row"><b>📅 Attendance</b><span><button class="nav" id="pm" type="button">‹</button> <b id="calMonth" style="margin:0 6px"></b> <button class="nav" id="nm" type="button">›</button></span></div>
 <div class="lg"><span><i class="dot" style="background:var(--accent)"></i>Present</span><span><i class="dot" style="background:var(--danger)"></i>Absent</span></div>
-<div class="g7" id="calHead"></div><div class="g7" id="calGrid"></div></div>
+<div class="hint center" id="calHint" style="margin:0 0 8px"></div><div class="g7" id="calHead"></div><div class="g7" id="calGrid"></div></div>
 </section>
 
 <section id="tab-sch" class="hidden"><div class="card"><h2>🏋️ My Workout Plan</h2>
 <div id="planner"><div class="row" style="margin:14px 0 8px"><button class="nav" id="pw" type="button">‹</button><b id="weekLbl"></b><button class="nav" id="nw" type="button">›</button></div>
 <div class="week" id="weekStrip"></div><div id="dayPanel"></div><button id="savePlan" class="btn" type="button">Save</button><div id="schMsg" class="muted center" style="margin-top:8px"></div></div></div></section>
 
-<section id="tab-set" class="hidden"><div class="card"><div class="prof"><div class="av" id="av"><span id="avTxt"></span><label class="cam">📷<input type="file" id="avFile" accept="image/*" hidden></label></div>
+<section id="tab-set" class="hidden"><div class="card"><h2>Daily workout plan</h2>
+<p class="muted">Breaks pause your workout timer. The day counts as present once you reach your workout time.</p>
+<label for="planWork">Workout time (minutes)</label><input id="planWork" type="number" inputmode="numeric" min="10" max="300" value="60">
+<label for="planBreak">Break time per day (minutes)</label><input id="planBreak" type="number" inputmode="numeric" min="0" max="120" value="20">
+<button id="savePlanBtn" class="btn" type="button">Save plan</button><div id="planMsg" class="muted center" style="margin-top:8px"></div></div><div class="card"><div class="prof"><div class="av" id="av"><span id="avTxt"></span><label class="cam">📷<input type="file" id="avFile" accept="image/*" hidden></label></div>
 <div><h2 id="sName"></h2><div class="muted">Member ID: <b id="sId" style="color:var(--text)"></b></div><div class="muted">Phone: <b id="sPhone" style="color:var(--text)"></b></div><div class="muted">Valid till: <b id="sEnd" style="color:var(--text)"></b></div></div></div>
 <div class="li" style="margin-top:14px"><span>🎨 Appearance</span><div class="seg"><button id="thW" type="button">White</button><button id="thB" type="button">Black</button></div></div>
 <a class="li" href="./about.html"><span>ℹ️ About IronBook</span><span>›</span></a></div>
@@ -195,66 +200,137 @@ $('regPhone').addEventListener('keydown',e=>{ if(e.key==='Enter') doRegister(); 
 $('regBack').addEventListener('click',async()=>{ await cancelPending(); $('loginErr').textContent=''; show('login'); });
 
 /* ---------- Home ---------- */
+/* ---------- Daily workout time, breaks and automatic checkout ---------- */
+let plan={workMin:60,breakMin:20}, settling=false;
+const GRACE_MS=2*60*1000;                 // extra 2 minutes when a break runs out by itself
+const msOf=v=>v instanceof Date?v.getTime():(typeof v==='number'?v:tsMs(v));
+const targetMs=()=>plan.workMin*60000, allowMs=()=>plan.breakMin*60000;
+const dayBreakDone=()=>today.reduce((s,x)=>s+(x.breakMs||0),0);
+const mmss=ms=>{const t=Math.max(0,Math.floor(ms/1000));return `${Math.floor(t/60)}:${two(t%60)}`};
+function isExpired(){ return !!(member&&member.endDate&&member.endDate<ymd(new Date())); }
+// How much of the current break has counted so far, never more than what is left for the day
+function breakState(rec,now){
+  const a=msOf(rec.breakStart);
+  if(!a) return {counted:0,on:false};
+  const left=Math.max(0,allowMs()-dayBreakDone());
+  const raw=Math.max(0,now-a);
+  return {counted:Math.min(raw,left), on:raw<left};
+}
+// Workout time of one visit: time inside minus breaks, plus any grace given
+function workMs(rec,now){
+  const a=msOf(rec.checkInAt); if(!a) return 0;
+  const b=msOf(rec.checkOutAt), end=b||now;
+  const live=(!b&&msOf(rec.breakStart))?breakState(rec,now).counted:0;
+  return Math.max(0,end-a-((rec.breakMs||0)+live)+(rec.graceMs||0));
+}
 async function loadData(){
   const ms=await getDoc(memberRef());
   if(!ms.exists()) throw Object.assign(new Error('gone'),{code:'permission-denied'});
   member=ms.data();
   try{ const g=await getDoc(doc(db,'gyms',S.gymCode)); gymName=g.exists()?(g.data().gymName||''):''; }catch(e){}
+  try{ const p=await getDoc(prefsRef()); const pl=p.exists()&&p.data().plan; if(pl) plan={workMin:Number(pl.workMin)||60,breakMin:Number(pl.breakMin??20)}; }catch(e){}
+  $('planWork').value=plan.workMin; $('planBreak').value=plan.breakMin;
   const day=ymd(new Date()); today=[]; lastN=0;
   for(let n=1;n<=30;n++){
     const s=await getDoc(ckRef(`${S.memberId}_${day}_${n}`));
-    if(!s.exists()) continue;
-    today.push(s.data()); lastN=n;
+    if(!s.exists()) continue;                 // a gap does not hide later visits
+    today.push({...s.data(),id:s.id}); lastN=n;
   }
   openSess=today.find(x=>!x.checkOutAt)||null;
   if(!openSess){
-    // A session started before midnight and still open
     const last=localStorage.getItem(OPEN_KEY);
     if(last && last.startsWith(S.memberId+'_')){
       const s=await getDoc(ckRef(last));
-      if(s.exists()&&!s.data().checkOutAt) openSess=s.data(); else localStorage.removeItem(OPEN_KEY);
+      if(s.exists()&&!s.data().checkOutAt) openSess={...s.data(),id:s.id}; else localStorage.removeItem(OPEN_KEY);
     }
   }
+  if(openSess && openSess.date && openSess.date!==day){
+    // The day has ended: close the old visit at 12:00 AM, when the day resets
+    const [y,mo,dd]=openSess.date.split('-').map(Number), end=new Date(y,mo-1,dd+1);
+    const patch={checkOutAt:end}, a=msOf(openSess.breakStart);
+    if(a){ patch.breakMs=(openSess.breakMs||0)+Math.min(Math.max(0,end.getTime()-a),Math.max(0,allowMs()-(openSess.breakMs||0))); patch.breakStart=null; }
+    try{ await updateDoc(ckRef(openSess.id),patch); }catch(e){ console.error(e); }
+    localStorage.removeItem(OPEN_KEY); openSess=null;
+  }
+  if(openSess && msOf(openSess.breakStart) && !breakState(openSess,Date.now()).on){
+    try{ await settleBreak(Date.now(),true); }catch(e){ console.error(e); }
+  }
 }
-
-function isExpired(){ return member&&member.endDate&&member.endDate<ymd(new Date()); }
-
+// Stops the running break and saves the time used. byTimeout = the break ran out by itself.
+async function settleBreak(now,byTimeout){
+  const rec=openSess; if(!rec) return;
+  const st=breakState(rec,now);
+  const patch={breakMs:(rec.breakMs||0)+st.counted,breakStart:null};
+  if(byTimeout) patch.graceMs=(rec.graceMs||0)+GRACE_MS;
+  await updateDoc(ckRef(rec.id),patch);
+  Object.assign(rec,patch);
+}
 function render(){
   $('gymName').textContent=gymName||'Your gym'; $('mName').textContent=member.name||'Member';
   const exp=isExpired(), chip=$('mChip'); chip.textContent=exp?'Expired':'Active'; chip.className='pill'+(exp?' bad':'');
-  const btn=$('actionBtn');
-  if(openSess){ btn.textContent='\u25A0  Check out'; btn.className='btn big out'; btn.disabled=false; $('statusText').textContent="You're checked in"; }
-  else{ btn.textContent='\u25B6  Start Check-in'; btn.className='btn big'; btn.disabled=!!exp; $('statusText').textContent=exp?'Membership expired':''; }
+  const btn=$('actionBtn'), bb=$('breakBtn'), now=Date.now();
+  if(openSess){
+    const bs=breakState(openSess,now), left=Math.max(0,allowMs()-dayBreakDone()-bs.counted);
+    btn.textContent='\u25A0  Check out'; btn.className='btn big out'; btn.disabled=false;
+    $('statusText').textContent=bs.on?'Resting \u00B7 break in progress':"You're checked in";
+    if(bs.on){ bb.textContent='\u25B6  Continue training'; bb.disabled=false; }
+    else if(left>0){ bb.textContent='\u23F8  Take a break'; bb.disabled=false; }
+    else { bb.textContent='No break time left today'; bb.disabled=true; }
+    bb.className='btn ghostb';
+  }else{
+    btn.textContent='\u25B6  Start Check-in'; btn.className='btn big'; btn.disabled=!!exp;
+    $('statusText').textContent=exp?'Membership expired':'';
+    bb.textContent=''; bb.disabled=true; bb.className='btn ghostb hidden';
+  }
   $('homeErr').textContent=(!openSess&&exp)?'Your membership has expired. Please renew with your gym.':'';
+  $('goalText').textContent=`Workout time ${plan.workMin} min`;
   renderTimes(); fillSettings(); $('todayDate').textContent=fmtDay(Date.now())+' '+new Date().getFullYear();
   const list=$('todayList'); list.innerHTML='';
   if(!today.length) list.innerHTML='<div class="muted">No visits yet today.</div>';
-  today.forEach(x=>{ const a=tsMs(x.checkInAt), b=tsMs(x.checkOutAt), row=document.createElement('div'); row.className='sess';
+  today.forEach(x=>{ const a=msOf(x.checkInAt), b=msOf(x.checkOutAt), row=document.createElement('div'); row.className='sess';
     const l=document.createElement('span'); l.textContent=a?`${fmtTime(a)} \u2014 ${b?fmtTime(b):'in gym'}`:'\u2014';
-    const r=document.createElement('span'); r.className='muted'; r.textContent=a?dur((b||Date.now())-a):''; row.append(l,r); list.append(row); });
+    const r=document.createElement('span'); r.className='muted'; r.textContent=a?dur(workMs(x,now)):''; row.append(l,r); list.append(row); });
 }
 function renderTimes(){
-  if(openSess){ const a=tsMs(openSess.checkInAt)||Date.now(), t=Math.max(0,Math.floor((Date.now()-a)/1000));
-    $('timerText').textContent=`${two(Math.floor(t/3600))}:${two(Math.floor(t%3600/60))}:${two(t%60)}`; $('sinceText').textContent='Since '+fmtDay(a)+' \u00B7 '+fmtTime(a); }
-  else { $('timerText').textContent='00:00:00'; $('sinceText').textContent=''; }
+  const now=Date.now();
+  if(openSess){
+    const t=Math.floor(workMs(openSess,now)/1000);
+    $('timerText').textContent=`${two(Math.floor(t/3600))}:${two(Math.floor(t%3600/60))}:${two(t%60)}`;
+    const a=msOf(openSess.checkInAt)||now; $('sinceText').textContent='Since '+fmtDay(a)+' \u00B7 '+fmtTime(a);
+    const bs=breakState(openSess,now), used=(openSess.breakMs||0)+bs.counted, left=Math.max(0,allowMs()-dayBreakDone()-bs.counted);
+    $('breakText').textContent=`Break used ${mmss(used)} of ${plan.breakMin}:00 \u00B7 ${mmss(left)} left today`;
+  }else{
+    $('timerText').textContent='00:00:00'; $('sinceText').textContent='';
+    $('breakText').textContent=`Break allowance ${plan.breakMin} min per day`;
+  }
 }
 async function showHome(){
   await loadData();
   show('home'); render();
-  clearInterval(tick); tick=setInterval(()=>{ if(openSess){ renderTimes(); } },1000);
+  clearInterval(tick);
+  tick=setInterval(async()=>{
+    if(!openSess) return;
+    const now=Date.now();
+    if(msOf(openSess.breakStart) && !breakState(openSess,now).on && !settling){
+      settling=true;
+      try{ await settleBreak(now,true); render(); }catch(e){ console.error(e); }
+      finally{ settling=false; }
+    }else renderTimes();
+  },1000);
 }
-
 async function act(){
   if(busy) return; busy=true;
   const btn=$('actionBtn'), err=$('homeErr'); err.textContent=''; btn.disabled=true;
   try{
     if(openSess){
-      await updateDoc(ckRef(openSess.id),{checkOutAt:serverTimestamp()});
+      const patch={checkOutAt:serverTimestamp()};
+      if(msOf(openSess.breakStart)){ const st=breakState(openSess,Date.now()); patch.breakMs=(openSess.breakMs||0)+st.counted; patch.breakStart=null; }
+      await updateDoc(ckRef(openSess.id),patch);
       localStorage.removeItem(OPEN_KEY);
     }else{
       if(isExpired()) throw Object.assign(new Error('expired'),{code:'expired'});
       const now=new Date(), day=ymd(now), id=`${S.memberId}_${day}_${lastN+1}`;
-      await setDoc(ckRef(id),{id,memberId:S.memberId,date:day,time:hhmm(now),checkInAt:serverTimestamp(),checkOutAt:null,source:'member'});
+      await setDoc(ckRef(id),{id,memberId:S.memberId,date:day,time:hhmm(now),checkInAt:serverTimestamp(),checkOutAt:null,breakMs:0,breakStart:null,graceMs:0,source:'member'});
       localStorage.setItem(OPEN_KEY,id);
     }
     await loadData(); render();
@@ -267,7 +343,19 @@ async function act(){
     $('homeErr').textContent=err.textContent;
   }finally{ busy=false; btn.disabled = !openSess && isExpired(); }
 }
-
+async function breakAction(){
+  if(busy||!openSess) return; busy=true;
+  const err=$('homeErr'); err.textContent='';
+  try{
+    if(msOf(openSess.breakStart)){ await settleBreak(Date.now(),false); }
+    else{
+      if(Math.max(0,allowMs()-dayBreakDone())<=0){ err.textContent='No break time left for today.'; return; }
+      const d=new Date(); await updateDoc(ckRef(openSess.id),{breakStart:d}); openSess.breakStart=d;
+    }
+    render();
+  }catch(e){ console.error(e); err.textContent='Could not save. Check your internet and try again.'; }
+  finally{ busy=false; }
+}
 async function logout(){
   clearInterval(tick);
   try{ if(auth.currentUser) await deleteDoc(doc(db,'claims',auth.currentUser.uid)); }catch(e){}
@@ -281,6 +369,14 @@ $('loginBtn').addEventListener('click',doLogin);
 $('pin').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
 $('mid').addEventListener('keydown',e=>{ if(e.key==='Enter') $('pin').focus(); });
 $('actionBtn').addEventListener('click',act);
+$('breakBtn').addEventListener('click',breakAction);
+$('savePlanBtn').addEventListener('click',async()=>{
+  const w=Math.round(Number($('planWork').value)), b=Math.round(Number($('planBreak').value)), msg=$('planMsg');
+  if(!(w>=10&&w<=300)){ msg.textContent='Workout time must be 10 to 300 minutes.'; return; }
+  if(!(b>=0&&b<=120)){ msg.textContent='Break time must be 0 to 120 minutes.'; return; }
+  try{ await setDoc(prefsRef(),{memberId:S.memberId,plan:{workMin:w,breakMin:b}},{merge:true}); plan={workMin:w,breakMin:b}; msg.textContent='Saved ✓'; render(); }
+  catch(e){ console.error(e); msg.textContent='Could not save. Try again.'; }
+});
 $('logoutBtn').addEventListener('click',logout);
 document.addEventListener('visibilitychange',async()=>{ if(!document.hidden&&S&&!busy){ try{ await loadData(); render(); }catch(e){ if(denied(e)){ await logout(); $('loginErr').textContent='Your access was reset. Ask your gym for the new PIN.'; } } } });
 
@@ -303,6 +399,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
 /* Calendar */
 $('calHead').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="hd">${d}</div>`).join('');
 $('pm').onclick=()=>{vm--;if(vm<0){vm=11;vy--}loadCal()}; $('nm').onclick=()=>{vm++;if(vm>11){vm=0;vy++}loadCal()};
+const MIN_MS=30*60*1000; // a day counts as present after 30 minutes inside
 async function loadCal(){
   const now=new Date(); if(vy==null){vy=now.getFullYear();vm=now.getMonth()}
   const isCur=vy===now.getFullYear()&&vm===now.getMonth(), dim=new Date(vy,vm+1,0).getDate(); $('calMonth').textContent=MON[vm]+' '+vy; $('nm').disabled=((vy-now.getFullYear())*12+vm-now.getMonth())>=12;
@@ -310,9 +407,17 @@ async function loadCal(){
   const last=isCur?now.getDate():(new Date(vy,vm,1)>now?0:dim), key=vy+'-'+vm; let pres=calCache[key];
   if(!pres||isCur){
     const mk=`${vy}-${two(vm+1)}-`, got=new Set();
+    $('calHint').textContent=`Present = at least ${plan.workMin} minutes of training that day (breaks not counted)`;
     try{
       const qs=await getDocs(query(collection(db,'owners',S.ownerUid,'apps','ironbook','checkins'),where('memberId','==',S.memberId)));
-      qs.forEach(d=>{ const x=d.data(); if(String(x.date||'').startsWith(mk)) got.add(Number(String(x.date).slice(8,10))); });
+      const dayWork={}, nowMs=Date.now();
+      qs.forEach(d=>{
+        const x=d.data(), ds=String(x.date||'');
+        if(!ds.startsWith(mk)) return;
+        const dn=Number(ds.slice(8,10));
+        dayWork[dn]=(dayWork[dn]||0)+(msOf(x.checkInAt)?workMs(x,nowMs):targetMs()); // old records without times stay present
+      });
+      Object.keys(dayWork).forEach(k=>{ if(dayWork[k]>=targetMs()) got.add(Number(k)); });
       pres=[...got].filter(d=>d>=first&&d<=last); calCache[key]=pres;
     }catch(e){ console.error(e); pres=[]; }
   }
@@ -334,7 +439,7 @@ async function loadPrefs(){
   if(!wkStart){ wkStart=mondayOf(new Date()); selDate=dkey(new Date()); }
   renderSch();
 }
-async function doSave(){ $('schMsg').textContent='Saving\u2026'; try{ await setDoc(prefsRef(),{memberId:S.memberId,schedule:{byDate:sched},goal:''}); $('schMsg').textContent='Saved \u2713'; }catch(e){ $('schMsg').textContent='Could not save. Try again.'; } }
+async function doSave(){ $('schMsg').textContent='Saving\u2026'; try{ await setDoc(prefsRef(),{memberId:S.memberId,schedule:{byDate:sched}},{merge:true}); $('schMsg').textContent='Saved \u2713'; }catch(e){ $('schMsg').textContent='Could not save. Try again.'; } }
 function queueSave(){ clearTimeout(saveT); $('schMsg').textContent='Saving\u2026'; saveT=setTimeout(doSave,700); }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const exRow=(k,i,e)=>`<div class="ex2"><button class="rd${e.k?' on':''}" data-tick="${k}|${i}" aria-label="Mark complete"></button><span class="${e.k?'done':''}" style="flex:1">${esc(e.n)} \u2013 ${esc(e.s)} \u00D7 ${esc(e.r)}</span>${planOpen?`<button class="x" data-rm="${k}|${i}">\u00D7</button>`:''}</div>`;
