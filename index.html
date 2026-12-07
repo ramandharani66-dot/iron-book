@@ -36,6 +36,12 @@
     .foot{margin-top:30px;color:var(--muted);font-size:13px}
     .foot a{color:var(--muted)}
     .hidden{display:none!important}
+      .emailbox{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+    .emailbox label{font-size:13px;color:var(--muted);margin-top:4px}
+    .field{width:100%;padding:13px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:#0b1220;color:var(--text);font-family:inherit}
+    .field:focus{outline:none;border-color:var(--lime)}
+    .emailbox .btn{margin-top:8px}
+    .alt a[href="#"]{cursor:pointer}
   </style>
 </head>
 <body>
@@ -52,7 +58,17 @@
       <div id="rememberBox" class="remember hidden">Welcome back, <b id="rememberName"></b>.</div>
       <button id="googleBtn" class="btn btn-google" type="button"><span class="g">G</span>Continue with Google</button>
       <a id="openBtn" class="btn btn-lime hidden" href="./app.html#/">Open dashboard</a>
-      <div class="alt">or <a href="./app.html">sign in with email</a></div>
+      <div class="alt">or <a href="#" id="emailToggle">sign in with email</a></div>
+      <div id="emailBox" class="emailbox hidden">
+        <label for="eName" id="eNameLbl" class="hidden">Your name</label>
+        <input id="eName" class="field hidden" type="text" autocomplete="name" placeholder="e.g. Ramesh Kumar" />
+        <label for="eMail">Email</label>
+        <input id="eMail" class="field" type="email" autocomplete="email" placeholder="you@gmail.com" />
+        <label for="ePass">Password</label>
+        <input id="ePass" class="field" type="password" autocomplete="current-password" placeholder="At least 6 characters" />
+        <button id="emailBtn" class="btn btn-lime" type="button">Log in</button>
+        <div class="alt"><a href="#" id="modeToggle">New here? Create an account</a></div>
+      </div>
       <div id="ownerErr" class="err" role="alert"></div>
     </section>
 
@@ -85,24 +101,70 @@
   </script>
 
   <script type="module">
-    const btn = document.getElementById("googleBtn");
-    const err = document.getElementById("ownerErr");
-    const label = btn.innerHTML;
+    const $ = (id) => document.getElementById(id);
+    let backendReady = null;
+    const loadBackend = () => (backendReady ||= import("./firebase-backend.js?v=11"));
+    const errText = (e) => {
+      try { const j = JSON.parse(e.message); if (j && j.message) return j.message; } catch (x) {}
+      return e.message || "Something went wrong. Please try again.";
+    };
+    function finish(user) {
+      localStorage.setItem("ironbook-user", JSON.stringify(user));
+      location.href = "./app.html#/";
+    }
+
+    // Google sign-in
+    const btn = $("googleBtn"), err = $("ownerErr"), label = btn.innerHTML;
     btn.addEventListener("click", async () => {
       err.textContent = "";
-      btn.disabled = true;
-      btn.textContent = "Opening Google…";
+      btn.disabled = true; btn.textContent = "Opening Google…";
       try {
-        await import("./firebase-backend.js?v=11");
+        await loadBackend();
         const { user } = await window.IronFirebase.loginWithGoogle();
-        localStorage.setItem("ironbook-user", JSON.stringify(user));
-        location.href = "./app.html#/";
+        finish(user);
       } catch (e) {
-        err.textContent = e.message || "Google sign-in failed. Please try again.";
-        btn.disabled = false;
-        btn.innerHTML = label;
+        err.textContent = errText(e);
+        btn.disabled = false; btn.innerHTML = label;
       }
     });
+
+    // Email login / create account
+    let mode = "login";
+    $("emailToggle").addEventListener("click", (e) => {
+      e.preventDefault();
+      $("emailBox").classList.toggle("hidden");
+      if (!$("emailBox").classList.contains("hidden")) $("eMail").focus();
+    });
+    $("modeToggle").addEventListener("click", (e) => {
+      e.preventDefault();
+      mode = mode === "login" ? "signup" : "login";
+      const signup = mode === "signup";
+      $("eName").classList.toggle("hidden", !signup);
+      $("eNameLbl").classList.toggle("hidden", !signup);
+      $("emailBtn").textContent = signup ? "Create account" : "Log in";
+      $("modeToggle").textContent = signup ? "Already have an account? Log in" : "New here? Create an account";
+      err.textContent = "";
+    });
+    async function submitEmail() {
+      err.textContent = "";
+      const email = $("eMail").value.trim(), password = $("ePass").value, name = $("eName").value.trim();
+      if (!email) { err.textContent = "Enter your email."; return; }
+      if (password.length < 6) { err.textContent = "Password must be at least 6 characters."; return; }
+      if (mode === "signup" && !name) { err.textContent = "Enter your name."; return; }
+      const b = $("emailBtn"), old = b.textContent;
+      b.disabled = true; b.textContent = "Please wait…";
+      try {
+        await loadBackend();
+        const res = await window.IronFirebase.request("POST", "/api/auth/" + mode, { email, password, name });
+        const data = await res.json();
+        finish(data.user);
+      } catch (e) {
+        err.textContent = errText(e);
+        b.disabled = false; b.textContent = old;
+      }
+    }
+    $("emailBtn").addEventListener("click", submitEmail);
+    $("ePass").addEventListener("keydown", (e) => { if (e.key === "Enter") submitEmail(); });
   </script>
 </body>
 </html>
