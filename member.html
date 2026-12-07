@@ -39,6 +39,10 @@ a{color:var(--accent)}
 .cam{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:14px;cursor:pointer}
 .seg{display:flex;background:var(--soft);border-radius:99px;padding:3px}.seg button{border:0;background:none;color:var(--text);padding:7px 14px;border-radius:99px;font-weight:600}.seg button.on{background:var(--accent);color:var(--ink)}
 .timer{font-variant-numeric:tabular-nums;font-size:52px;letter-spacing:1px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.wd{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:6px 0;display:grid;justify-items:center;gap:2px}.wd small{font-size:11px;color:var(--muted)}.wd b{font-size:16px}.wd i{width:6px;height:6px;border-radius:50%;background:transparent}.wd i.has{background:var(--accent)}.wd.on{background:var(--accent);border-color:var(--accent)}.wd.on small,.wd.on b{color:var(--ink)}.wd.on i.has{background:var(--ink)}
+.ex2{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.ex2 span.done{text-decoration:line-through;color:var(--muted)}
+.rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);background:transparent;flex:none;padding:0}.rd.on{background:#15803d;border-color:#15803d}
+.dh{font-weight:700;margin:10px 0 2px}
 </style></head><body><div class="wrap">
 <div id="loginView" class="hidden pad"><div class="brand" style="margin:22px 0 4px"><img src="./favicon.png" alt="">IronBook</div>
 <div class="card"><h2>Member check-in</h2><p class="muted">Enter the Member ID and PIN your gym gave you.</p>
@@ -53,17 +57,20 @@ a{color:var(--accent)}
 <section id="tab-home"><div class="card"><div class="row"><b>⏱️ Check-in</b><span class="pill" id="mChip"></span></div>
 <div class="timer center" id="timerText">00:00:00</div><div class="muted center" id="sinceText"></div><div class="muted center" id="statusText"></div>
 <button id="actionBtn" class="btn big" type="button"></button><div id="homeErr" class="err" role="alert"></div></div>
-<div class="card"><b>📆 Today</b><div id="todayList" style="margin-top:6px"></div></div></section>
+<div class="card"><b>📆 Today · <span id="todayDate"></span></b><div id="todayList" style="margin-top:6px"></div></div></section>
 
-<section id="tab-cal" class="hidden"><div class="card"><div class="row"><b>📅 Attendance</b><span><button class="nav" id="pm" type="button">‹</button> <b id="calMonth" style="margin:0 6px"></b> <button class="nav" id="nm" type="button">›</button></span></div>
+<section id="tab-cal" class="hidden"><div class="card"><div class="ring"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)"/><text id="ringTxt" x="60" y="66" text-anchor="middle" font-size="24" font-weight="800" fill="var(--text)">0%</text></svg>
+<div style="flex:1"><div class="stat"><span><i class="dot" style="background:var(--accent)"></i>Present</span><b id="cPres">0</b></div><div class="stat"><span><i class="dot" style="background:var(--danger)"></i>Absent</span><b id="cAbs">0</b></div><div class="stat" style="border-top:1px solid var(--line)"><span>Total days</span><b id="cTot">0</b></div></div></div></div>
+<div class="card"><div class="row"><b>📅 Attendance</b><span><button class="nav" id="pm" type="button">‹</button> <b id="calMonth" style="margin:0 6px"></b> <button class="nav" id="nm" type="button">›</button></span></div>
 <div class="lg"><span><i class="dot" style="background:var(--accent)"></i>Present</span><span><i class="dot" style="background:var(--danger)"></i>Absent</span></div>
 <div class="g7" id="calHead"></div><div class="g7" id="calGrid"></div></div>
-<div class="card"><div class="ring"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)"/><text id="ringTxt" x="60" y="66" text-anchor="middle" font-size="24" font-weight="800" fill="var(--text)">0%</text></svg>
-<div style="flex:1"><div class="stat"><span><i class="dot" style="background:var(--accent)"></i>Present</span><b id="cPres">0</b></div><div class="stat"><span><i class="dot" style="background:var(--danger)"></i>Absent</span><b id="cAbs">0</b></div><div class="stat" style="border-top:1px solid var(--line)"><span>Total days</span><b id="cTot">0</b></div></div></div></div></section>
+</section>
 
 <section id="tab-sch" class="hidden"><div class="card"><h2>🏋️ My Workout Plan</h2>
-<div class="row" style="margin-top:12px"><span>Days to Plan:</span><div class="days" id="dayPick"></div></div><div id="dayList"></div>
-<button id="saveSch" class="btn" type="button">✓ Save Plan</button><div id="schMsg" class="muted center" style="margin-top:8px"></div></div></section>
+<button id="openPlan" class="btn" type="button">+ Add Schedule</button>
+<div id="planner" class="hidden"><div class="row" style="margin:14px 0 8px"><button class="nav" id="pw" type="button">‹</button><b id="weekLbl"></b><button class="nav" id="nw" type="button">›</button></div>
+<div class="week" id="weekStrip"></div><div id="dayPanel"></div><button id="donePlan" class="btn" type="button">Done</button></div></div>
+<div class="card"><b>Your schedule</b><div id="schList" style="margin-top:6px"></div><div id="schMsg" class="muted center" style="margin-top:8px"></div></div></section>
 
 <section id="tab-set" class="hidden"><div class="card"><div class="prof"><div class="av" id="av"><span id="avTxt"></span><label class="cam">📷<input type="file" id="avFile" accept="image/*" hidden></label></div>
 <div><h2 id="sName"></h2><div class="muted">Member ID: <b id="sId" style="color:var(--text)"></b></div><div class="muted">Phone: <b id="sPhone" style="color:var(--text)"></b></div><div class="muted">Valid till: <b id="sEnd" style="color:var(--text)"></b></div></div></div>
@@ -88,7 +95,8 @@ const KEY='ironbook-member', OPEN_KEY='ironbook-member-open';
 const two=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`;
 const hhmm=d=>`${two(d.getHours())}:${two(d.getMinutes())}`;
-const fmtTime=ms=>hhmm(new Date(ms));
+const fmtTime=ms=>{const d=new Date(ms),H=d.getHours();return `${H%12||12}:${two(d.getMinutes())} ${H<12?'AM':'PM'}`};
+const fmtDay=ms=>{const d=new Date(ms);return `${d.getDate()} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]}`};
 const dur=ms=>{const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60);return h?`${h}h ${m%60}m`:`${m}m`};
 const tsMs=v=>v&&typeof v.toMillis==='function'?v.toMillis():null;
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -166,7 +174,7 @@ function render(){
   if(openSess){ btn.textContent='\u25A0  Check out'; btn.className='btn big out'; btn.disabled=false; $('statusText').textContent="You're checked in"; }
   else{ btn.textContent='\u25B6  Start Check-in'; btn.className='btn big'; btn.disabled=!!exp; $('statusText').textContent=exp?'Membership expired':''; }
   $('homeErr').textContent=(!openSess&&exp)?'Your membership has expired. Please renew with your gym.':'';
-  renderTimes(); fillSettings();
+  renderTimes(); fillSettings(); $('todayDate').textContent=fmtDay(Date.now())+' '+new Date().getFullYear();
   const list=$('todayList'); list.innerHTML='';
   if(!today.length) list.innerHTML='<div class="muted">No visits yet today.</div>';
   today.forEach(x=>{ const a=tsMs(x.checkInAt), b=tsMs(x.checkOutAt), row=document.createElement('div'); row.className='sess';
@@ -175,7 +183,7 @@ function render(){
 }
 function renderTimes(){
   if(openSess){ const a=tsMs(openSess.checkInAt)||Date.now(), t=Math.max(0,Math.floor((Date.now()-a)/1000));
-    $('timerText').textContent=`${two(Math.floor(t/3600))}:${two(Math.floor(t%3600/60))}:${two(t%60)}`; $('sinceText').textContent='Since '+fmtTime(a); }
+    $('timerText').textContent=`${two(Math.floor(t/3600))}:${two(Math.floor(t%3600/60))}:${two(t%60)}`; $('sinceText').textContent='Since '+fmtDay(a)+' \u00B7 '+fmtTime(a); }
   else { $('timerText').textContent='00:00:00'; $('sinceText').textContent=''; }
 }
 async function showHome(){
@@ -226,7 +234,7 @@ document.addEventListener('visibilitychange',async()=>{ if(!document.hidden&&S&&
 
 
 /* ---------- tabs, calendar, schedule, settings ---------- */
-let plan={days:3,d:{}},addOpen=0,vy=null,vm=null,prefsDone=false;const calCache={};
+let vy=null,vm=null;const calCache={};
 const prefsRef=()=>doc(db,'owners',S.ownerUid,'apps','ironbook','memberPrefs',String(S.memberId));
 const avKey=()=>'ironbook-avatar-'+S.memberId;
 function fillSettings(){ $('sName').textContent=member.name||''; $('sId').textContent=`${S.gymCode}-${String(S.memberId).padStart(4,'0')}`; $('sPhone').textContent=member.phone||'\u2014'; $('sEnd').textContent=member.endDate?niceDate(member.endDate):'\u2014';
@@ -257,22 +265,51 @@ async function loadCal(){
   for(let d=1;d<=dim;d++){ const cl=pres.includes(d)?'on':absent.includes(d)?'off':''; cells+=`<div class="c ${cl}${isCur&&d===now.getDate()?' t':''}"><span>${d}</span></div>`; }
   $('calGrid').innerHTML=cells;
 }
-/* Workout plan */
-async function loadPrefs(){ if(!prefsDone){ prefsDone=true; try{ const s=await getDoc(prefsRef()); if(s.exists()&&s.data().schedule&&s.data().schedule.d) plan=s.data().schedule; }catch(e){} } renderPlan(); }
-function renderPlan(){
-  $('dayPick').innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}" class="${n===plan.days?'on':''}">${n}</button>`).join('');
-  $('dayPick').querySelectorAll('button').forEach(b=>b.onclick=()=>{plan.days=Number(b.dataset.n);renderPlan()});
-  let out=''; for(let i=1;i<=plan.days;i++){ const L=plan.d[i]||[];
-    out+=`<div class="dayc"><div class="row"><b>Day ${i}</b><button class="add" data-add="${i}">+ Add</button></div>`;
-    if(addOpen===i) out+=`<div class="af"><input id="an" placeholder="Exercise" maxlength="40"><input id="as" inputmode="numeric" placeholder="Sets" maxlength="2"><input id="ar" inputmode="numeric" placeholder="Reps" maxlength="3"><button class="add" data-ok="${i}">Add</button></div>`;
-    out+=L.length?L.map((e,k)=>`<button class="ex" data-t="${i}:${k}"><span class="tick${e.k?' on':''}">${e.k?'\u2713':''}</span>${e.n} \u2013 ${e.s} \u00D7 ${e.r}<span class="x" data-r="${i}:${k}">\u00D7</span></button>`).join(''):'<div class="muted" style="margin-top:8px">No exercises yet. Tap + Add.</div>';
-    out+='</div>'; }
-  $('dayList').innerHTML=out; const q=s=>$('dayList').querySelectorAll(s);
-  q('[data-add]').forEach(b=>b.onclick=()=>{addOpen=addOpen===Number(b.dataset.add)?0:Number(b.dataset.add);renderPlan()});
-  q('[data-ok]').forEach(b=>b.onclick=()=>{const n=$('an').value.trim(), s=parseInt($('as').value)||3, r=parseInt($('ar').value)||10; if(!n)return; const i=b.dataset.ok; (plan.d[i]=plan.d[i]||[]).push({n,s,r,k:false}); addOpen=0; renderPlan()});
-  q('.ex').forEach(b=>b.onclick=e=>{const [i,k]=b.dataset.t.split(':'); if(e.target.dataset.r){plan.d[i].splice(Number(k),1)} else plan.d[i][k].k=!plan.d[i][k].k; renderPlan()});
+/* Workout schedule (by date) */
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let sched={},selDate=null,wkStart=null,planOpen=false,addOpen=false,prefsDone=false,saveT=null;
+const dkey=d=>`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`;
+const mondayOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const prettyDay=k=>{const [y,m,d]=k.split('-').map(Number);return `${DN[(new Date(y,m-1,d).getDay()+6)%7]}, ${d} ${MON[m-1]}`};
+async function loadPrefs(){
+  if(!prefsDone){ prefsDone=true; try{ const s=await getDoc(prefsRef()); if(s.exists()&&s.data().schedule&&s.data().schedule.byDate) sched=s.data().schedule.byDate; }catch(e){} }
+  if(!wkStart){ wkStart=mondayOf(new Date()); selDate=dkey(new Date()); }
+  renderSch();
 }
-$('saveSch').addEventListener('click',async()=>{ const m=$('schMsg'); try{ await setDoc(prefsRef(),{memberId:S.memberId,schedule:plan,goal:''}); m.textContent='Saved \u2713'; }catch(e){ m.textContent='Could not save. Try again.'; } });
+function queueSave(){ clearTimeout(saveT); $('schMsg').textContent='Saving\u2026';
+  saveT=setTimeout(async()=>{ try{ await setDoc(prefsRef(),{memberId:S.memberId,schedule:{byDate:sched},goal:''}); $('schMsg').textContent='Saved \u2713'; }catch(e){ $('schMsg').textContent='Could not save. Try again.'; } },700); }
+const exRow=(k,i,e)=>`<div class="ex2"><button class="rd${e.k?' on':''}" data-tick="${k}|${i}" aria-label="Mark complete"></button><span class="${e.k?'done':''}" style="flex:1">${e.n} \u2013 ${e.s} \u00D7 ${e.r}</span>${planOpen?`<button class="x" data-rm="${k}|${i}">\u00D7</button>`:''}</div>`;
+function renderSch(){
+  $('planner').classList.toggle('hidden',!planOpen); $('openPlan').classList.toggle('hidden',planOpen);
+  if(planOpen){
+    const e=new Date(wkStart); e.setDate(e.getDate()+6);
+    $('weekLbl').textContent=`${wkStart.getDate()} ${MON[wkStart.getMonth()]} \u2013 ${e.getDate()} ${MON[e.getMonth()]} ${e.getFullYear()}`;
+    let strip=''; for(let i=0;i<7;i++){ const d=new Date(wkStart); d.setDate(d.getDate()+i); const k=dkey(d);
+      strip+=`<button class="wd${k===selDate?' on':''}" data-wd="${k}"><small>${DN[i]}</small><b>${d.getDate()}</b><i class="${(sched[k]||[]).length?'has':''}"></i></button>`; }
+    $('weekStrip').innerHTML=strip;
+    const L=sched[selDate]||[];
+    $('dayPanel').innerHTML=`<div class="row dh"><span>${prettyDay(selDate)}</span><button class="add" data-add="1">+ Add</button></div>`
+      +(addOpen?`<div class="af"><input id="an" placeholder="Exercise" maxlength="40"><input id="as" inputmode="numeric" placeholder="Sets" maxlength="2"><input id="ar" inputmode="numeric" placeholder="Reps" maxlength="3"><button class="add" data-ok="1">Add</button></div>`:'')
+      +(L.length?L.map((x,i)=>exRow(selDate,i,x)).join(''):'<div class="muted" style="margin:8px 0">No exercises for this day. Tap + Add.</div>');
+  }
+  const from=new Date(); from.setDate(from.getDate()-7); const fk=dkey(from);
+  const keys=Object.keys(sched).filter(k=>k>=fk&&sched[k].length).sort();
+  $('schList').innerHTML=keys.length?keys.map(k=>`<div class="dh">${prettyDay(k)}</div>`+sched[k].map((x,i)=>exRow(k,i,x)).join('')).join(''):'<div class="muted">Nothing scheduled yet. Tap + Add Schedule.</div>';
+}
+$('tab-sch').addEventListener('click',e=>{
+  const t=e.target.closest('button'); if(!t)return; const d=t.dataset;
+  if(t.id==='openPlan')planOpen=true;
+  else if(t.id==='donePlan'){planOpen=false;addOpen=false}
+  else if(t.id==='pw'){wkStart.setDate(wkStart.getDate()-7);selDate=dkey(wkStart);addOpen=false}
+  else if(t.id==='nw'){wkStart.setDate(wkStart.getDate()+7);selDate=dkey(wkStart);addOpen=false}
+  else if(d.wd){selDate=d.wd;addOpen=false}
+  else if(d.add)addOpen=!addOpen;
+  else if(d.ok){const n=$('an').value.trim(),s=parseInt($('as').value)||3,r=parseInt($('ar').value)||10; if(!n)return; (sched[selDate]=sched[selDate]||[]).push({n,s,r,k:false}); addOpen=false; queueSave()}
+  else if(d.tick){const [k,i]=d.tick.split('|'); sched[k][i].k=!sched[k][i].k; queueSave()}
+  else if(d.rm){const [k,i]=d.rm.split('|'); sched[k].splice(Number(i),1); if(!sched[k].length)delete sched[k]; queueSave()}
+  else return;
+  renderSch();
+});
 /* ---------- Start ---------- */
 (async()=>{
   try{
