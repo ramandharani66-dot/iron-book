@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>if(!localStorage.getItem("ironbook-user")){location.replace("./index.html");}</script>
     <meta charset="UTF-8" />
     <title>IronBook — Gym Membership Manager</title>
 
@@ -33,8 +34,8 @@
 
     <script type="module">
       try {
-        await import("./firebase-backend.js?v=11");
-        await import("./assets/index-Dh8Xv2qj.js?v=11");
+        await import("./firebase-backend.js?v=12");
+        await import("./assets/index-Dh8Xv2qj.js?v=12");
       } catch (error) {
         console.error("IronBook initialization failed:", error);
 
