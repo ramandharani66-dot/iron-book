@@ -43,13 +43,34 @@ a{color:var(--accent)}
 .ex2{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.ex2 span.done{text-decoration:line-through;color:var(--muted)}
 .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);background:transparent;flex:none;padding:0}.rd.on{background:#15803d;border-color:#15803d}
 .dh{font-weight:700;margin:10px 0 2px}
+.auth{max-width:440px;margin:0 auto;padding:18px 16px 40px}
+.back{display:inline-block;color:var(--muted);text-decoration:none;font-size:14px;margin:4px 0 14px;font:inherit}
+.ahead{display:flex;gap:12px;align-items:center;margin-bottom:16px}.ahead img{width:52px;height:52px;border-radius:14px}
+.at{font-size:24px;font-weight:800;line-height:1.2}.as{font-size:14px;color:var(--muted)}
+.steps{display:flex;gap:6px;margin-bottom:14px}.steps i{flex:1;height:5px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--accent)}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.hint{font-size:13px;color:var(--muted);margin-top:8px}
+.tiny{font-size:13px;color:var(--muted);text-align:center;margin-top:16px}
 </style></head><body><div class="wrap">
-<div id="loginView" class="hidden pad"><div class="brand" style="margin:22px 0 4px"><img src="./favicon.png" alt="">IronBook</div>
-<div class="card"><h2>Member check-in</h2><p class="muted">Enter the Member ID and PIN your gym gave you.</p>
+<div id="loginView" class="hidden"><div class="auth">
+<a class="back" href="./index.html">← Back to sign-in</a>
+<div class="ahead"><img src="./favicon.png" alt=""><div><div class="at">Member check-in</div><div class="as">Sign in with your gym details</div></div></div>
+<div class="steps"><i class="on"></i><i></i></div>
+<div class="acard"><div class="as" style="margin-bottom:2px">Step 1 of 2 · Member ID and PIN</div>
 <label for="mid">Member ID</label><input id="mid" autocomplete="off" autocapitalize="characters" placeholder="e.g. K7QX2A-0005">
 <label for="pin">PIN (6 digits)</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
 <div id="loginErr" class="err" role="alert"></div><button id="loginBtn" class="btn" type="button">Continue</button></div>
-<div class="center"><a href="./index.html">Gym owner? Log in here</a></div></div>
+<div class="tiny">Don't have an ID? Ask your gym owner.</div></div></div>
+
+<div id="regView" class="hidden"><div class="auth">
+<button class="back" id="regBack" type="button" style="background:none;border:0;padding:0;cursor:pointer">← Start over</button>
+<div class="ahead"><img src="./favicon.png" alt=""><div><div class="at">Register your mobile</div><div class="as">Confirm it is you</div></div></div>
+<div class="steps"><i class="on"></i><i class="on"></i></div>
+<div class="acard"><div class="as" style="margin-bottom:2px">Step 2 of 2 · Mobile number</div>
+<label for="regPhone">Mobile number</label><input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 98765 43210">
+<div class="hint">Enter the number your gym saved for you. You only need to do this once on this phone.</div>
+<div id="regErr" class="err" role="alert"></div><button id="regBtn" class="btn" type="button">Register and continue</button></div>
+</div></div>
 
 <div id="homeView" class="hidden">
 <div class="hero"><div class="brand"><img src="./favicon.png" alt="">IronBook</div><div class="hi">Welcome back!</div><div class="nm" id="mName"></div><div class="sub2" id="gymName"></div></div>
@@ -105,12 +126,15 @@ let S=null, member=null, gymName='', today=[], openSess=null, tick=null, busy=fa
 const memberRef=()=>doc(db,'owners',S.ownerUid,'apps','ironbook','members',String(S.memberId));
 const ckRef=id=>doc(db,'owners',S.ownerUid,'apps','ironbook','checkins',String(id));
 
-function show(view){ $('loginView').classList.toggle('hidden',view!=='login'); $('homeView').classList.toggle('hidden',view!=='home'); }
+function show(view){ $('loginView').classList.toggle('hidden',view!=='login'); $('regView').classList.toggle('hidden',view!=='reg'); $('homeView').classList.toggle('hidden',view!=='home'); }
 function denied(e){ return e&&(e.code==='permission-denied'||String(e.message).includes('permission')); }
 
 async function ensureAnon(){ await auth.authStateReady(); if(!auth.currentUser) await signInAnonymously(auth); }
 
 /* ---------- Login ---------- */
+let pendingMember=null, regAttempts=0;
+const digits10=s=>String(s||'').replace(/\D/g,'').slice(-10);
+async function cancelPending(){ try{ if(auth.currentUser) await deleteDoc(doc(db,'claims',auth.currentUser.uid)); }catch(e){} pendingMember=null; regAttempts=0; }
 async function doLogin(){
   const err=$('loginErr'); err.textContent='';
   const raw=$('mid').value.toUpperCase().replace(/\s+/g,'');
@@ -119,18 +143,21 @@ async function doLogin(){
   if(!m){ err.textContent='Enter your Member ID like K7QX2A-0005.'; return; }
   if(!/^\d{6}$/.test(pin)){ err.textContent='PIN must be 6 digits.'; return; }
   const code=m[1], num=Number(m[2]);
-  $('loginBtn').disabled=true; $('loginBtn').textContent='Checking…';
+  $('loginBtn').disabled=true; $('loginBtn').textContent='Checking\u2026';
   try{
     await ensureAnon();
     const g=await getDoc(doc(db,'gyms',code));
     if(!g.exists()) throw Object.assign(new Error('bad'),{code:'bad-id'});
     const ownerUid=g.data().ownerUid;
     await setDoc(doc(db,'claims',auth.currentUser.uid),{ownerUid,memberId:num,pin});
-    S={ownerUid,memberId:num,gymCode:code};
-    localStorage.setItem(KEY,JSON.stringify(S));
-    await showHome();
+    const ms=await getDoc(doc(db,'owners',ownerUid,'apps','ironbook','members',String(num)));
+    if(!ms.exists()) throw Object.assign(new Error('bad'),{code:'bad-id'});
+    pendingMember={ownerUid,memberId:num,gymCode:code,phone:ms.data().phone||'',name:ms.data().name||''};
+    regAttempts=0; $('regPhone').value=''; $('regErr').textContent='';
+    show('reg'); $('regPhone').focus();
   }catch(e){
     console.error(e);
+    await cancelPending();
     err.textContent = (denied(e)||e.code==='bad-id') ? 'Member ID or PIN is incorrect. Please check with your gym.'
       : (e.code==='auth/operation-not-allowed'||e.code==='auth/admin-restricted-operation') ? 'Member sign-in is not switched on yet. Please tell your gym owner.'
       : 'Could not connect. Check your internet and try again.';
@@ -139,6 +166,33 @@ async function doLogin(){
     $('loginBtn').disabled=false; $('loginBtn').textContent='Continue';
   }
 }
+/* Step 2: the mobile number must match the one the gym saved for this member */
+async function doRegister(){
+  const err=$('regErr'); err.textContent='';
+  if(!pendingMember){ show('login'); return; }
+  const typed=digits10($('regPhone').value);
+  if(typed.length!==10){ err.textContent='Enter the 10-digit mobile number your gym saved.'; return; }
+  if(!pendingMember.phone || typed!==digits10(pendingMember.phone)){
+    regAttempts++;
+    if(regAttempts>=5){ await cancelPending(); $('loginErr').textContent='Too many wrong attempts. Please check with your gym.'; show('login'); return; }
+    err.textContent=`This number does not match our records. ${5-regAttempts} ${5-regAttempts===1?'try':'tries'} left.`;
+    return;
+  }
+  $('regBtn').disabled=true; $('regBtn').textContent='Checking\u2026';
+  try{
+    S={ownerUid:pendingMember.ownerUid,memberId:pendingMember.memberId,gymCode:pendingMember.gymCode};
+    localStorage.setItem(KEY,JSON.stringify(S));
+    pendingMember=null;
+    await showHome();
+  }catch(e){
+    console.error(e); err.textContent='Could not connect. Check your internet and try again.';
+  }finally{
+    $('regBtn').disabled=false; $('regBtn').textContent='Register and continue';
+  }
+}
+$('regBtn').addEventListener('click',doRegister);
+$('regPhone').addEventListener('keydown',e=>{ if(e.key==='Enter') doRegister(); });
+$('regBack').addEventListener('click',async()=>{ await cancelPending(); $('loginErr').textContent=''; show('login'); });
 
 /* ---------- Home ---------- */
 async function loadData(){
