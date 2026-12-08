@@ -76,7 +76,7 @@ Error generating stack: `+f.message+`
   return p.jsxs("div",{children:[
     p.jsx(Eo,{title:"Check-in",sub:`${present} present \u00B7 ${absent} absent${inside?` \u00B7 ${inside} inside now`:""} \u00B7 ${vt(day)}`,action:controls}),
     rows.length===0?p.jsx(Ns,{title:"No members yet",text:"Add members to see who is present or absent."}):p.jsx("div",{className:"rounded-xl border border-card-border bg-card",style:{overflowX:"auto"},children:p.jsxs("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:"14px",minWidth:"980px"},children:[
-      p.jsx("thead",{children:p.jsx("tr",{className:"text-xs text-muted-foreground",style:{textAlign:"left"},children:["No","Member name","Date","Time in","Time out","Total time","Break","Status","Details","Action"].map(H=>p.jsx("th",{style:thd,children:H},H))})}),
+      p.jsx("thead",{children:p.jsx("tr",{className:"text-xs text-muted-foreground",style:{textAlign:"left"},children:["No","Member name","Date","Time in","Time out","Total time","Break","Status","Details"].map(H=>p.jsx("th",{style:thd,children:H},H))})}),
       p.jsx("tbody",{children:rows.map((x,ix)=>{const E=x.E,st=stat(x.mid);return p.jsxs("tr",{"data-testid":E?`log-checkin-${E.id}`:`row-absent-${x.mid}`,children:[
         p.jsx("td",{style:td,children:ix+1}),
         p.jsx("td",{style:{...td,fontWeight:500},children:x.name}),
@@ -87,7 +87,7 @@ Error generating stack: `+f.message+`
         p.jsx("td",{style:td,children:E?(E.breakStart&&!E.checkOutAt?"On break":(E.breakMs?du(E.breakMs):"\u2014")):"\u2014"}),
         p.jsx("td",{style:td,children:chip(st)}),
         p.jsx("td",{style:td,children:p.jsx("button",{type:"button",onClick:()=>sob(x.mid),"data-testid":`button-visits-${x.mid}`,style:{background:"none",border:0,padding:0,color:"hsl(var(--primary))",textDecoration:"underline",cursor:"pointer",font:"inherit"},children:"View"})}),
-        p.jsx("td",{style:td,children:E?p.jsxs("span",{children:[(E.checkOutAt||day!==m)?null:p.jsx(Ye,{size:"sm",onClick:()=>{s.mutate({id:E.id,data:{checkOutAt:Date.now()},method:"PATCH"}),i({title:`${x.name} checked out`})},"data-testid":`button-checkout-${E.id}`,children:"Out"}),p.jsx("button",{type:"button","aria-label":"Delete record",onClick:()=>{confirm("Delete this check-in record?")&&s.mutate({id:E.id,method:"DELETE"})},style:{marginLeft:"8px",color:"hsl(var(--destructive))",background:"none",border:0,cursor:"pointer"},children:p.jsx(b1,{className:"h-4 w-4"})})]}):null})
+        
       ]},E?E.id:"a"+x.mid)})})
     ]})})
   ]});
