@@ -64,7 +64,7 @@
     </script>
   
   <script type="module">
-    // Trial badge under the page title, a Subscription link under Settings, and the lock
+    // Dashboard: trial badge where Check-in / New member were, live date and time under the title
     const LAUNCH = Date.parse("2026-12-07T00:00:00+05:30");   // trials start from this date
     const TRIAL_DAYS = 14, DAY = 864e5, PRICE = 49;
     const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
@@ -78,7 +78,20 @@
     }
     const place = (html) => { const d = document.createElement("div"); d.innerHTML = html; document.body.appendChild(d.firstElementChild); };
     const CARD_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
-    let st = null;
+    let st = null, hiddenEls = [];
+    const onDash = () => location.hash === "" || location.hash === "#" || location.hash === "#/";
+    const findHeaderBtns = () => [...document.querySelectorAll("button")].filter(b => ["Check-in", "New member"].includes(b.textContent.trim()));
+    const hideEl = (el) => { if (el && !hiddenEls.includes(el)) { hiddenEls.push(el); el.style.display = "none"; } };
+    function restoreAll() {
+      hiddenEls.forEach(el => { el.style.display = ""; }); hiddenEls = [];
+      const d = document.getElementById("dateLine"); if (d) d.remove();
+    }
+    function dashLine() {
+      const now = new Date();
+      const dt = now.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      const tm = now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).replace(/am|pm/i, (m) => m.toUpperCase());
+      return `${dt} · ${tm}`;
+    }
 
     // Sidebar: add "Subscription" directly below "Settings", using the same style as the other links
     function placeSubNav() {
@@ -106,22 +119,40 @@
       holder.insertAdjacentElement("afterend", clone);
     }
 
-    // Under the page title: trial days left (or plan active date)
     function placeBadge() {
       if (!st) return;
       const h = document.querySelector("h1");
       if (!h) return;
+      const dash = onDash();
+      if (!dash) restoreAll();
       let b = document.getElementById("trialBadge");
       if (!b) {
         b = document.createElement("span"); b.id = "trialBadge";
-        b.style.cssText = "display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 12px;border-radius:999px;background:#111827;color:#e5e7eb;font:600 12px system-ui,sans-serif;white-space:nowrap";
+        b.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#111827;color:#e5e7eb;font:600 12px system-ui,sans-serif;white-space:nowrap";
       }
       const link = `<a href="./subscribe.html" style="color:#a3e635;text-decoration:none">Subscribe ₹${PRICE}/month</a>`;
       const text = st.state === "trial" ? `Free trial · ${st.days} day${st.days > 1 ? "s" : ""} left · ${link}`
         : st.state === "paid" ? `Plan active until ${st.until}`
         : `Trial ended · ${link}`;
       if (b.innerHTML !== text) b.innerHTML = text;
-      if (b.previousElementSibling !== h) h.insertAdjacentElement("afterend", b);
+
+      let target = h;
+      if (dash) {
+        let dl = document.getElementById("dateLine");
+        if (!dl) { dl = document.createElement("div"); dl.id = "dateLine"; dl.style.cssText = "font-size:14px;color:#6b7280;margin-top:4px"; }
+        if (dl.previousElementSibling !== h) h.insertAdjacentElement("afterend", dl);
+        dl.textContent = dashLine();
+        target = dl;
+        const sub = [...document.querySelectorAll("*")].find(el => el.children.length === 0 && /^[A-Z][a-z]{2} 20\d\d/.test(el.textContent.trim()));
+        hideEl(sub);
+        const btns = findHeaderBtns();
+        if (btns.length) {
+          btns.forEach(hideEl);
+          if (b.parentElement !== btns[0].parentElement) btns[0].parentElement.insertBefore(b, btns[0]);
+          return;
+        }
+      }
+      if (b.previousElementSibling !== target) target.insertAdjacentElement("afterend", b);
     }
     setInterval(() => { placeSubNav(); placeBadge(); }, 700);
 
