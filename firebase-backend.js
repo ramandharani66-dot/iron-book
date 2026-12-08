@@ -14,6 +14,24 @@ function addMonths(date,months){if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error
 async function nextId(tx,count=1){const r=ref('_meta','ids'),s=await tx.get(r),n=(s.exists()?s.data().next:1);return {r,n,next:n+count}}
 async function ensureSettings(data={}){const r=ref('settings',1);await runTransaction(db,async tx=>{const s=await tx.get(r);if(!s.exists())tx.set(r,{id:1,[appId==='ironbook'?'gymName':'centreName']:data.orgName||'',ownerName:data.name||auth.currentUser.displayName||'',phone:data.phone||''})})}
 
+/* ---------- Trial (14 days full access), Free plan limits, paid plans ---------- */
+const FREE_MEMBERS=5, FREE_PLANS=2, TRIAL_DAYS=14, LAUNCH_MS=Date.parse('2026-12-07T00:00:00+05:30');
+async function accessState(){
+  const s=await getDoc(doc(db,'subscriptions',auth.currentUser.uid));
+  const sub=s.exists()?s.data():{};
+  const d=new Date(), today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  if(sub.paidUntil&&sub.paidUntil>=today)return {state:'paid',sub,trialEnd:null};
+  const start=Math.max(Date.parse(auth.currentUser.metadata?.creationTime||'')||0,LAUNCH_MS);
+  const trialEnd=sub.trialEnds?Date.parse(sub.trialEnds):start+TRIAL_DAYS*864e5;
+  return {state:Date.now()<trialEnd?'trial':'free',sub,trialEnd};
+}
+async function checkLimit(kind){
+  const acc=await accessState();
+  if(acc.state!=='free')return;
+  const max=kind==='members'?FREE_MEMBERS:FREE_PLANS;
+  const n=(await getDocs(col(kind))).size;
+  if(n>=max)throw Error(`The free plan allows ${max} ${kind==='members'?'members':'plans'}. Subscribe to add more.`);
+}
 /* ---------- Member check-in support (PIN login) ---------- */
 const randPin=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
 const CODE_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -85,7 +103,7 @@ async function request(method,path,data={}){
   await ensureSettings(data);try{await ensureGymCode()}catch(e){console.warn('Gym code setup failed',e)}return response({token:await result.user.getIdToken(),user:{id:result.user.uid,name:result.user.displayName||'Owner',email:result.user.email}});
  }
  if(!auth.currentUser)throw Error('Please log in first.');
- if(path==='/api/subscription'&&method==='GET'){const s=await getDoc(doc(db,'subscriptions',auth.currentUser.uid));return response({sub:s.exists()?s.data():null,createdAt:Date.parse(auth.currentUser.metadata?.creationTime||'')||null,email:auth.currentUser.email||''})}
+ if(path==='/api/subscription'&&method==='GET'){const acc=await accessState();return response({sub:acc.sub,state:acc.state,trialEnd:acc.trialEnd,limits:{members:FREE_MEMBERS,plans:FREE_PLANS},email:auth.currentUser.email||''})}
  if(path==='/api/subscription/request'&&method==='POST'){
   const prices={monthly:49,yearly:499};
   const plan=String(data.plan||'');
@@ -96,7 +114,7 @@ async function request(method,path,data={}){
   return response({ok:true});
  }
  const parts=path.split('/').filter(Boolean),c=parts[1],id=parts[2];if(parts[0]!=='api'||!allowed.has(c))throw Error('Unsupported data endpoint: '+path);
- if(appId==='ironbook'&&c==='members'&&id==='join'&&method==='POST')return response(await memberAction(null,data));
+ if(appId==='ironbook'&&c==='members'&&id==='join'&&method==='POST'){await checkLimit('members');return response(await memberAction(null,data))}
  if(appId==='ironbook'&&c==='members'&&parts[3]==='renew'&&method==='POST')return response(await memberAction(id,data));
  if(appId==='kalvidesk'&&c==='attendance'&&id==='save'&&method==='POST'){
   if(!data.date||!Array.isArray(data.records)||data.records.length>450)throw Error('Invalid attendance data or batch too large.');
@@ -115,6 +133,7 @@ async function request(method,path,data={}){
  if(['PATCH','PUT'].includes(method)){if(!id)throw Error('Missing record ID.');await updateDoc(ref(c,id),value);if(c==='settings'&&'gymName'in value)await syncGymName(value.gymName);return response({...value,id:Number(id)||id})}
  if(method==='POST'){
   if(c==='settings'){await setDoc(ref(c,1),{...value,id:1},{merge:true});if('gymName'in value)await syncGymName(value.gymName);return response({...value,id:1})}
+  if(c==='plans')await checkLimit('plans');
   const out=await runTransaction(db,async tx=>{const ids=await nextId(tx),out={...value,id:ids.n};tx.set(ids.r,{next:ids.next});tx.set(ref(c,ids.n),out);return out});return response(out);
  }
  throw Error('Unsupported operation.');
