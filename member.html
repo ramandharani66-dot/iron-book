@@ -301,8 +301,10 @@ function render(){
     else { bb.textContent='No break time left today'; bb.disabled=true; }
     bb.className='btn ghostb';
   }else{
-    btn.textContent='\u25B6  Start Check-in'; btn.className='btn big'; btn.disabled=!!exp;
-    $('statusText').textContent=exp?'Membership expired':'';
+    const doneToday=today.some(x=>x.checkOutAt);
+    btn.textContent = doneToday ? 'Done for today' : '\u25B6  Start Check-in';
+    btn.className='btn big'; btn.disabled=!!exp||doneToday;
+    $('statusText').textContent = exp ? 'Membership expired' : (doneToday ? 'Today is complete. You can check in again tomorrow.' : '');
     bb.textContent=''; bb.disabled=true; bb.className='btn ghostb hidden';
   }
   $('homeErr').textContent=(!openSess&&exp)?'Your membership has expired. Please renew with your gym.':'';
@@ -352,6 +354,7 @@ async function doAct(){
       localStorage.removeItem(OPEN_KEY);
     }else{
       if(isExpired()) throw Object.assign(new Error('expired'),{code:'expired'});
+      if(today.some(x=>x.checkOutAt)) throw Object.assign(new Error('doneToday'),{code:'doneToday'});
       const now=new Date(), day=ymd(now), id=`${S.memberId}_${day}_${lastN+1}`;
       await setDoc(ckRef(id),{id,memberId:S.memberId,date:day,time:hhmm(now),checkInAt:serverTimestamp(),checkOutAt:null,breakMs:0,breakStart:null,graceMs:0,source:'member'});
       localStorage.setItem(OPEN_KEY,id);
@@ -359,12 +362,12 @@ async function doAct(){
     await loadData(); render();
   }catch(e){
     console.error(e);
-    err.textContent = e.code==='expired' ? 'Your membership has expired. Please renew with your gym.'
+    err.textContent = e.code==='doneToday' ? 'You already checked out today. You can check in again tomorrow.' : e.code==='expired' ? 'Your membership has expired. Please renew with your gym.'
       : denied(e) ? 'Could not save. Your access may have been reset by the gym. Try again, or log out and log in with your new PIN.'
       : 'Could not connect. Check your internet and try again.';
     try{ await loadData(); render(); }catch(_){}
     $('homeErr').textContent=err.textContent;
-  }finally{ busy=false; btn.disabled = !openSess && isExpired(); }
+  }finally{ busy=false; btn.disabled = !openSess && (isExpired()||today.some(x=>x.checkOutAt)); }
 }
 async function breakAction(){
   if(busy||!openSess) return; busy=true;
