@@ -87,9 +87,12 @@ async function request(method,path,data={}){
  if(!auth.currentUser)throw Error('Please log in first.');
  if(path==='/api/subscription'&&method==='GET'){const s=await getDoc(doc(db,'subscriptions',auth.currentUser.uid));return response({sub:s.exists()?s.data():null,createdAt:Date.parse(auth.currentUser.metadata?.creationTime||'')||null,email:auth.currentUser.email||''})}
  if(path==='/api/subscription/request'&&method==='POST'){
-  const utr=String(data.utr||'').replace(/\s/g,'');
-  if(!/^\d{12}$/.test(utr))throw Error('UTR must be 12 digits.');
-  await addDoc(collection(db,'subRequests'),{ownerUid:auth.currentUser.uid,email:auth.currentUser.email||'',gymName:String(data.gymName||'').slice(0,60),amount:49,utr,status:'pending',createdAt:serverTimestamp()});
+  const prices={monthly:49,yearly:499};
+  const plan=String(data.plan||'');
+  if(!(plan in prices))throw Error('Choose a plan: monthly or yearly.');
+  const paymentRef=String(data.paymentRef||'').trim();
+  if(!/^[A-Za-z0-9_-]{4,60}$/.test(paymentRef))throw Error('Enter the payment ID or order ID from your Cashfree receipt.');
+  await addDoc(collection(db,'subRequests'),{ownerUid:auth.currentUser.uid,email:auth.currentUser.email||'',gymName:String(data.gymName||'').slice(0,60),plan,amount:prices[plan],paymentRef,status:'pending',createdAt:serverTimestamp()});
   return response({ok:true});
  }
  const parts=path.split('/').filter(Boolean),c=parts[1],id=parts[2];if(parts[0]!=='api'||!allowed.has(c))throw Error('Unsupported data endpoint: '+path);
