@@ -3,107 +3,258 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>IronBook — Payment approvals</title>
+  <title>IronBook — Admin</title>
   <link rel="icon" type="image/png" href="./favicon.png" />
   <style>
-    :root{--bg:#0b0f19;--card:#111827;--line:#1f2937;--text:#e5e7eb;--muted:#9ca3af;--lime:#a3e635;--ink:#0b0f19;--red:#f87171}
+    :root{--bg:#f6f7fb;--card:#fff;--line:#e5e7eb;--text:#111827;--muted:#6b7280;--blue:#3b5bdb;--green:#15803d;--red:#b91c1c;--amber:#92400e}
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);padding:24px 16px}
-    .wrap{max-width:640px;margin:0 auto}
-    h1{font-size:24px;margin:0 0 4px} .muted{color:var(--muted);font-size:14px}
-    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+    .wrap{max-width:1100px;margin:0 auto}
+    h1{font-size:24px;margin:0 0 4px} h2{font-size:17px;margin:0 0 10px}
+    .muted{color:var(--muted);font-size:14px}
+    .tabs{display:flex;gap:8px;margin:16px 0}
+    .tab{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;color:var(--text)}
+    .tab.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+    .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+    .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+    .stat .n{font-size:26px;font-weight:800;margin-top:4px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
     .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
-    .btn{padding:10px 14px;border-radius:10px;border:0;font-weight:700;cursor:pointer;font-family:inherit}
-    .ok{background:var(--lime);color:var(--ink)} .no{background:transparent;border:1px solid var(--line);color:var(--text)}
+    .btn{padding:9px 13px;border-radius:10px;border:0;font-weight:700;cursor:pointer;font-family:inherit;font-size:14px}
+    .ok{background:var(--blue);color:#fff} .no{background:#fff;border:1px solid var(--line);color:var(--text)}
     .btn:disabled{opacity:.5;cursor:wait}
+    .chip{font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;display:inline-block}
+    .c-paid{background:#dcfce7;color:var(--green)} .c-trial{background:#eef2ff;color:var(--blue)} .c-free{background:#fef3c7;color:var(--amber)}
+    .c-m{background:#f3f4f6;color:#374151} .c-y{background:#ede9fe;color:#5b21b6}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{font-size:12px;color:var(--muted);font-weight:600}
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+    .f{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;font-weight:600}
+    .f.on{background:var(--text);color:#fff;border-color:var(--text)}
     .err{color:var(--red)}
-    .tag{font-size:12px;font-weight:700;color:var(--lime);background:#1a2a16;border-radius:99px;padding:3px 9px}
     .hidden{display:none!important}
+    .scroll{overflow-x:auto}
   </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Payment approvals</h1>
-  <p class="muted">Check each Cashfree payment ID in your Cashfree dashboard before approving. Monthly adds 30 days, yearly adds 365 days.</p>
+  <div class="row">
+    <div><h1>IronBook admin</h1><div class="muted" id="who"></div></div>
+    <button id="reload" class="btn no" type="button" style="display:none">Refresh</button>
+  </div>
+
   <div id="loginBox" class="card hidden">
     <button id="signin" class="btn ok" type="button">Sign in with Google</button>
     <div id="loginMsg" class="muted" style="margin-top:8px"></div>
   </div>
-  <div id="list"></div>
-  <div id="status" class="muted" style="margin-top:12px"></div>
+
+  <div id="app" class="hidden">
+    <div class="tabs">
+      <button class="tab on" data-view="overview" type="button">Overview</button>
+      <button class="tab" data-view="gyms" type="button">Gyms</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div id="view-overview">
+      <div class="grid" id="stats"></div>
+      <div class="card">
+        <h2>Pending payments</h2>
+        <div id="pending"></div>
+        <div id="pendingStatus" class="muted"></div>
+      </div>
+      <div class="muted" style="margin-top:10px">Revenue this month = approved payments this calendar month. Expected monthly income = monthly plans × ₹49 + yearly plans × ₹499 ÷ 12.</div>
+    </div>
+
+    <!-- GYMS -->
+    <div id="view-gyms" class="hidden">
+      <div class="card">
+        <div class="filters" id="filters">
+          <button class="f on" data-f="all" type="button">All</button>
+          <button class="f" data-f="paid" type="button">Paid</button>
+          <button class="f" data-f="unpaid" type="button">Unpaid</button>
+          <button class="f" data-f="monthly" type="button">Monthly</button>
+          <button class="f" data-f="yearly" type="button">Yearly</button>
+        </div>
+        <div class="muted" id="gymCount" style="margin-bottom:8px"></div>
+        <div class="scroll"><table>
+          <thead><tr><th>No</th><th>Gym name</th><th>Owner email</th><th>Paid or unpaid</th><th>Plan</th><th>Paid until</th><th>Last seen</th></tr></thead>
+          <tbody id="gymRows"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script type="module">
   import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
   import {getAuth,signInWithPopup,GoogleAuthProvider,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-  import {getFirestore,collection,query,where,getDocs,doc,getDoc,setDoc,updateDoc} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+  import {getFirestore,collection,getDocs,doc,getDoc,setDoc,updateDoc} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
   const ADMIN_EMAIL = 'ramandharani66@gmail.com';
+  const LAUNCH = Date.parse("2026-12-07T00:00:00+05:30");
+  const TRIAL_DAYS = 14, DAY = 864e5, PRICE_M = 49, PRICE_Y = 499;
   const app = initializeApp({"apiKey": "AIzaSyAsMliQuvAnF9MRUbfl5B1K207ys4NpYw0", "authDomain": "ironbook-41fb6.firebaseapp.com", "projectId": "ironbook-41fb6", "storageBucket": "ironbook-41fb6.firebasestorage.app", "messagingSenderId": "110718000745", "appId": "1:110718000745:web:83e9759ff1e78870008cf8"});
   const auth = getAuth(app), db = getFirestore(app);
   const $ = (id) => document.getElementById(id);
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const ms = (v) => (v && typeof v.toMillis === "function") ? v.toMillis() : (typeof v === "number" ? v : 0);
+  const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const fmtDate = (s) => { if (!s) return "—"; const [y,m,d] = s.split("-").map(Number); return `${d} ${MON[m-1]} ${y}`; };
 
+  let owners = [], subs = {}, reqs = [], rows = [], filter = "all";
+
+  // ---- sign-in ----
   $("signin").addEventListener("click", async () => {
     $("loginMsg").textContent = "";
     try { await signInWithPopup(auth, new GoogleAuthProvider()); }
     catch (e) { $("loginMsg").textContent = "Sign-in failed: " + (e.code || e.message); }
   });
-
   onAuthStateChanged(auth, async (u) => {
-    if (!u) { $("loginBox").classList.remove("hidden"); $("list").innerHTML = ""; return; }
+    if (!u) { $("loginBox").classList.remove("hidden"); $("app").classList.add("hidden"); $("reload").style.display = "none"; return; }
     if (u.email !== ADMIN_EMAIL) {
-      $("list").innerHTML = `<div class="card err">This account is not an admin.</div>`;
+      $("loginBox").classList.add("hidden");
+      $("app").classList.remove("hidden");
+      $("app").innerHTML = `<div class="card err">This account is not an admin.</div>`;
       await signOut(auth); return;
     }
     $("loginBox").classList.add("hidden");
+    $("who").textContent = "Signed in as " + u.email;
+    $("reload").style.display = "";
+    $("app").classList.remove("hidden");
     load();
   });
+  $("reload").addEventListener("click", load);
 
+  // ---- tabs ----
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+    $("view-overview").classList.toggle("hidden", t.dataset.view !== "overview");
+    $("view-gyms").classList.toggle("hidden", t.dataset.view !== "gyms");
+  }));
+  $("filters").addEventListener("click", (e) => {
+    const b = e.target.closest(".f"); if (!b) return;
+    filter = b.dataset.f;
+    document.querySelectorAll(".f").forEach(x => x.classList.toggle("on", x === b));
+    renderGyms();
+  });
+
+  // ---- load everything ----
   async function load() {
-    $("status").textContent = "Loading pending payments…";
+    $("stats").innerHTML = `<div class="stat">Loading…</div>`;
     try {
-      const snap = await getDocs(query(collection(db, "subRequests"), where("status", "==", "pending")));
-      const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0));
-      $("status").textContent = rows.length ? `${rows.length} pending` : "No pending payments.";
-      $("list").innerHTML = rows.map(r => {
-        const plan = r.plan === "yearly" ? "yearly" : "monthly";
-        const days = plan === "yearly" ? 365 : 30;
-        const ref = r.paymentRef || r.utr || "";
-        return `
-        <div class="card">
-          <div class="row"><b>${esc(r.gymName || "Gym")}</b><span class="tag">${plan === "yearly" ? "Yearly · ₹499" : "Monthly · ₹49"}</span></div>
-          <div class="muted">${esc(r.email || "")}</div>
-          <div class="muted">Payment ID: <b style="color:var(--text)">${esc(ref)}</b></div>
-          <div class="muted">Sent: ${r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : "—"}</div>
-          <div class="row" style="margin-top:10px">
-            <button class="btn ok" data-approve="${r.id}" data-owner="${r.ownerUid}" data-ref="${esc(ref)}" data-plan="${plan}" data-days="${days}">Approve (+${days} days)</button>
-            <button class="btn no" data-reject="${r.id}">Reject</button>
-          </div>
-        </div>`;
-      }).join("");
-    } catch (e) { $("status").innerHTML = `<span class="err">Could not load: ${esc(e.code || e.message)}</span>`; }
+      const [oi, si, ri] = await Promise.all([
+        getDocs(collection(db, "ownersIndex")),
+        getDocs(collection(db, "subscriptions")),
+        getDocs(collection(db, "subRequests"))
+      ]);
+      owners = oi.docs.map(d => ({ uid: d.id, ...d.data() }));
+      subs = {}; si.docs.forEach(d => { subs[d.id] = d.data(); });
+      reqs = ri.docs.map(d => ({ id: d.id, ...d.data() }));
+      rows = owners.map(rowFor);
+      renderOverview();
+      renderGyms();
+      renderPending();
+    } catch (e) {
+      $("stats").innerHTML = `<div class="stat err">Could not load: ${esc(e.code || e.message)}</div>`;
+    }
   }
 
-  $("list").addEventListener("click", async (e) => {
+  // ---- one row per gym owner ----
+  function rowFor(o) {
+    const s = subs[o.uid] || {};
+    const today = ymd(new Date());
+    const paid = !!(s.paidUntil && s.paidUntil >= today);
+    const start = Math.max(o.createdAt || 0, LAUNCH);
+    const trialEnd = s.trialEnds ? Date.parse(s.trialEnds) : start + TRIAL_DAYS * DAY;
+    const status = paid ? "paid" : (Date.now() < trialEnd ? "trial" : "free");
+    const plan = paid ? (s.lastPlan === "yearly" ? "yearly" : "monthly") : "";
+    const seen = o.lastSeen || 0;
+    return { uid: o.uid, gym: o.gymName || "", email: o.email || "", status, plan, paidUntil: paid ? s.paidUntil : "", seen, active: seen > 0 && (Date.now() - seen) <= 30 * DAY };
+  }
+
+  function renderOverview() {
+    const total = rows.length;
+    const active = rows.filter(r => r.active).length;
+    const paid = rows.filter(r => r.status === "paid").length;
+    const monthly = rows.filter(r => r.status === "paid" && r.plan === "monthly").length;
+    const yearly = rows.filter(r => r.status === "paid" && r.plan === "yearly").length;
+    const trial = rows.filter(r => r.status === "trial").length;
+    const free = rows.filter(r => r.status === "free").length;
+    const now = new Date(), mStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const revenue = reqs.filter(r => r.status === "approved" && (r.approvedAt || ms(r.createdAt)) >= mStart)
+      .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    const expected = monthly * PRICE_M + yearly * PRICE_Y / 12;
+    const card = (label, value, note) => `<div class="stat"><div class="muted">${label}</div><div class="n">${value}</div>${note ? `<div class="muted">${note}</div>` : ""}</div>`;
+    $("stats").innerHTML = [
+      card("Gym owners (accounts)", total, "everyone who has signed in"),
+      card("Active users", active, "signed in during the last 30 days"),
+      card("Paid users", paid, `${monthly} monthly · ${yearly} yearly`),
+      card("Trial users", trial, "14 days full access"),
+      card("Free plan users", free, "trial ended, not paid"),
+      card("Revenue this month", inr(revenue), "approved payments"),
+      card("Expected monthly income", inr(expected), "from current paid plans")
+    ].join("");
+  }
+
+  function renderGyms() {
+    let list = rows.slice().sort((a, b) => b.seen - a.seen);
+    if (filter === "paid") list = list.filter(r => r.status === "paid");
+    if (filter === "unpaid") list = list.filter(r => r.status !== "paid");
+    if (filter === "monthly") list = list.filter(r => r.status === "paid" && r.plan === "monthly");
+    if (filter === "yearly") list = list.filter(r => r.status === "paid" && r.plan === "yearly");
+    $("gymCount").textContent = `${list.length} gym${list.length === 1 ? "" : "s"}`;
+    const statusChip = (s) => s === "paid" ? `<span class="chip c-paid">Paid</span>` : s === "trial" ? `<span class="chip c-trial">Trial (unpaid)</span>` : `<span class="chip c-free">Free (unpaid)</span>`;
+    const planChip = (p) => p === "yearly" ? `<span class="chip c-y">Yearly · ₹499</span>` : p === "monthly" ? `<span class="chip c-m">Monthly · ₹49</span>` : `<span class="muted">—</span>`;
+    $("gymRows").innerHTML = list.length ? list.map((r, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><b>${esc(r.gym || "(no name yet)")}</b></td>
+        <td>${esc(r.email)}</td>
+        <td>${statusChip(r.status)}</td>
+        <td>${planChip(r.plan)}</td>
+        <td>${fmtDate(r.paidUntil)}</td>
+        <td>${r.seen ? new Date(r.seen).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : "—"}</td>
+      </tr>`).join("") : `<tr><td colspan="7" class="muted">No gyms in this list yet.</td></tr>`;
+  }
+
+  // ---- pending payment approvals ----
+  function renderPending() {
+    const pending = reqs.filter(r => r.status === "pending").sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
+    $("pendingStatus").textContent = pending.length ? `${pending.length} waiting` : "No pending payments.";
+    $("pending").innerHTML = pending.map(r => {
+      const plan = r.plan === "yearly" ? "yearly" : "monthly", days = plan === "yearly" ? 365 : 30;
+      const ref = r.paymentRef || r.utr || "";
+      return `<div class="card" style="margin-top:10px">
+        <div class="row"><b>${esc(r.gymName || "Gym")}</b><span class="chip ${plan === "yearly" ? "c-y" : "c-m"}">${plan === "yearly" ? "Yearly · ₹499" : "Monthly · ₹49"}</span></div>
+        <div class="muted">${esc(r.email || "")}</div>
+        <div class="muted">Payment ID: <b style="color:var(--text)">${esc(ref)}</b></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn ok" data-approve="${r.id}" data-owner="${r.ownerUid}" data-ref="${esc(ref)}" data-plan="${plan}" data-days="${days}">Approve (+${days} days)</button>
+          <button class="btn no" data-reject="${r.id}">Reject</button>
+        </div></div>`;
+    }).join("");
+  }
+
+  $("pending").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
     b.disabled = true;
     try {
       if (b.dataset.approve) {
-        const owner = b.dataset.owner, subRef = doc(db, "subscriptions", owner);
+        const subRef = doc(db, "subscriptions", b.dataset.owner);
         const cur = await getDoc(subRef), prev = cur.exists() ? cur.data().paidUntil : null;
         const today = ymd(new Date());
         const base = prev && prev >= today ? new Date(prev + "T00:00:00") : new Date();
         base.setDate(base.getDate() + Number(b.dataset.days));
         await setDoc(subRef, { paidUntil: ymd(base), lastRef: b.dataset.ref, lastPlan: b.dataset.plan, updatedAt: Date.now() }, { merge: true });
-        await updateDoc(doc(db, "subRequests", b.dataset.approve), { status: "approved" });
+        await updateDoc(doc(db, "subRequests", b.dataset.approve), { status: "approved", approvedAt: Date.now() });
       } else if (b.dataset.reject) {
         await updateDoc(doc(db, "subRequests", b.dataset.reject), { status: "rejected" });
       }
       load();
-    } catch (err) { $("status").innerHTML = `<span class="err">Failed: ${esc(err.code || err.message)}</span>`; b.disabled = false; }
+    } catch (err) { $("pendingStatus").innerHTML = `<span class="err">Failed: ${esc(err.code || err.message)}</span>`; b.disabled = false; }
   });
 </script>
 </body>
