@@ -138,6 +138,22 @@
       settingsIcon.insertAdjacentElement("afterend", c);
     }
 
+    // Phone: back arrow in the top bar while on Settings (the phone has no sidebar)
+    function placeMobileBack() {
+      const existing = document.getElementById("mobileBack");
+      if (location.hash !== "#/settings") { if (existing) existing.remove(); return; }
+      if (existing) return;
+      const settingsIcon = document.querySelector('[data-testid="link-mobile-settings"]');
+      const hdr = settingsIcon && settingsIcon.closest("header");
+      if (!hdr) return;
+      const b = document.createElement("button");
+      b.id = "mobileBack"; b.type = "button"; b.setAttribute("aria-label", "Back");
+      b.innerHTML = "&larr;";
+      b.style.cssText = "background:none;border:0;color:inherit;font-size:22px;line-height:1;padding:4px 8px 4px 0;cursor:pointer";
+      b.onclick = () => { location.hash = "#/"; };
+      hdr.insertAdjacentElement("afterbegin", b);
+    }
+
     // Dashboard: live date and time under the title; Check-in / New member hidden here
     function placeDashboard() {
       const hd = document.querySelector("h1");
@@ -233,7 +249,7 @@
 
     window.addEventListener("hashchange", syncSub);
     let queued = false;
-    const runAll = () => { queued = false; placeSubNav(); placeMobileSub(); placeDashboard(); syncSub(); };
+    const runAll = () => { queued = false; placeSubNav(); placeMobileSub(); placeMobileBack(); placeDashboard(); syncSub(); };
     new MutationObserver(() => { if (!queued) { queued = true; queueMicrotask(runAll); } })
       .observe(document.body, { childList: true, subtree: true });
     setInterval(runAll, 700);
