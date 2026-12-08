@@ -31,12 +31,13 @@
     .pill{display:inline-block;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#1a2a16;color:var(--lime)}
     .pill.bad{background:#2a1515;color:var(--red)}
     a{color:var(--lime)}
+    a.back{text-decoration:none;font-size:14px;font-weight:700}
     .hidden{display:none!important}
   </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><img src="./favicon.png" alt="" />IronBook</div>
+  <div class="brand" style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:10px"><img src="./favicon.png" alt="" />IronBook</span><a href="./app.html#/" class="back">← Back</a></div>
 
   <div class="card" id="statusCard">
     <div class="muted">Checking your plan…</div>
@@ -69,7 +70,6 @@
     <div id="msg" class="msg"></div>
   </div>
 
-  <div class="muted" style="text-align:center"><a href="./index.html">Back to IronBook</a></div>
 </div>
 
 <script type="module">
