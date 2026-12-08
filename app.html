@@ -64,7 +64,7 @@
     </script>
   
   <script type="module">
-    // Dashboard: trial badge where Check-in / New member were, live date and time under the title
+    // Dashboard: live date and time under the title (Check-in / New member hidden there), Subscription link, lock
     const LAUNCH = Date.parse("2026-12-07T00:00:00+05:30");   // trials start from this date
     const TRIAL_DAYS = 14, DAY = 864e5, PRICE = 49;
     const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
@@ -119,42 +119,19 @@
       holder.insertAdjacentElement("afterend", clone);
     }
 
-    function placeBadge() {
-      if (!st) return;
-      const h = document.querySelector("h1");
-      if (!h) return;
-      const dash = onDash();
-      if (!dash) restoreAll();
-      let b = document.getElementById("trialBadge");
-      if (!b) {
-        b = document.createElement("span"); b.id = "trialBadge";
-        b.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#111827;color:#e5e7eb;font:600 12px system-ui,sans-serif;white-space:nowrap";
-      }
-      const link = `<a href="./subscribe.html" style="color:#a3e635;text-decoration:none">Subscribe ₹${PRICE}/month</a>`;
-      const text = st.state === "trial" ? `Free trial · ${st.days} day${st.days > 1 ? "s" : ""} left · ${link}`
-        : st.state === "paid" ? `Plan active until ${st.until}`
-        : `Trial ended · ${link}`;
-      if (b.innerHTML !== text) b.innerHTML = text;
-
-      let target = h;
-      if (dash) {
-        let dl = document.getElementById("dateLine");
-        if (!dl) { dl = document.createElement("div"); dl.id = "dateLine"; dl.style.cssText = "font-size:14px;color:#6b7280;margin-top:4px"; }
-        if (dl.previousElementSibling !== h) h.insertAdjacentElement("afterend", dl);
-        dl.textContent = dashLine();
-        target = dl;
-        const sub = [...document.querySelectorAll("*")].find(el => el.children.length === 0 && /^[A-Z][a-z]{2} 20\d\d/.test(el.textContent.trim()));
-        hideEl(sub);
-        const btns = findHeaderBtns();
-        if (btns.length) {
-          btns.forEach(hideEl);
-          if (b.parentElement !== btns[0].parentElement) btns[0].parentElement.insertBefore(b, btns[0]);
-          return;
-        }
-      }
-      if (b.previousElementSibling !== target) target.insertAdjacentElement("afterend", b);
+    function placeDashboard() {
+      const hd = document.querySelector("h1");
+      if (!hd) return;
+      if (!onDash()) { restoreAll(); return; }
+      let dl = document.getElementById("dateLine");
+      if (!dl) { dl = document.createElement("div"); dl.id = "dateLine"; dl.style.cssText = "font-size:14px;color:#6b7280;margin-top:4px"; }
+      if (dl.previousElementSibling !== hd) hd.insertAdjacentElement("afterend", dl);
+      dl.textContent = dashLine();
+      const sub = [...document.querySelectorAll("*")].find(el => el.children.length === 0 && /^[A-Z][a-z]{2} 20\d\d/.test(el.textContent.trim()));
+      hideEl(sub);
+      findHeaderBtns().forEach(hideEl);
     }
-    setInterval(() => { placeSubNav(); placeBadge(); }, 700);
+    setInterval(() => { placeSubNav(); placeDashboard(); }, 700);
 
     try {
       await import("./firebase-backend.js?v=13");
@@ -167,7 +144,7 @@
           localStorage.removeItem("ironbook-user"); location.replace("./index.html");
         };
       }
-      placeBadge();
+      placeDashboard();
     } catch (e) { console.warn("Subscription check skipped:", e?.message || e); }
   </script>
 </body>
