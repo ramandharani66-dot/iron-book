@@ -64,10 +64,18 @@
     </script>
   
   <script type="module">
-    // Dashboard: live date and time under the title (Check-in / New member hidden there), Subscription link, lock
+    // Subscription opens inside the dashboard area; trial lock; live date line on the dashboard
     const LAUNCH = Date.parse("2026-12-07T00:00:00+05:30");   // trials start from this date
-    const TRIAL_DAYS = 14, DAY = 864e5, PRICE = 49;
+    const TRIAL_DAYS = 14, DAY = 864e5;
+    // ===== Set these to your own details =====
+    const CASHFREE_LINKS = {
+      monthly: "https://REPLACE-WITH-CASHFREE-MONTHLY-LINK",   // ₹49 payment link from Cashfree
+      yearly:  "https://REPLACE-WITH-CASHFREE-YEARLY-LINK"     // ₹499 payment link from Cashfree
+    };
+    const SUPPORT_EMAIL = "support@yourdomain.com";
+    // =========================================
     const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+    const fmtDate = (s) => { const [y,m,d] = s.split("-").map(Number); return `${d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1]} ${y}`; };
     function subStatus(info) {
       const sub = info.sub || {};
       if (sub.paidUntil && sub.paidUntil >= todayStr()) return { state: "paid", until: sub.paidUntil };
@@ -80,6 +88,7 @@
     const CARD_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
     let st = null, hiddenEls = [];
     const onDash = () => location.hash === "" || location.hash === "#" || location.hash === "#/";
+    const onSub = () => location.hash === "#/subscription";
     const findHeaderBtns = () => [...document.querySelectorAll("button")].filter(b => ["Check-in", "New member"].includes(b.textContent.trim()));
     const hideEl = (el) => { if (el && !hiddenEls.includes(el)) { hiddenEls.push(el); el.style.display = "none"; } };
     function restoreAll() {
@@ -93,7 +102,7 @@
       return `${dt} · ${tm}`;
     }
 
-    // Sidebar: add "Subscription" directly below "Settings", using the same style as the other links
+    // Sidebar: "Subscription" directly below "Settings" (opens inside the dashboard, not a new page)
     function placeSubNav() {
       if (document.getElementById("subNav")) return;
       const links = [...document.querySelectorAll("a")];
@@ -105,7 +114,7 @@
       const a = clone.tagName === "A" ? clone : clone.querySelector("a");
       if (!a) return;
       a.id = "subNav";
-      a.setAttribute("href", "./subscribe.html");
+      a.setAttribute("href", "#/subscription");
       a.removeAttribute("aria-current");
       if (members) a.className = members.className;
       const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
@@ -119,6 +128,7 @@
       holder.insertAdjacentElement("afterend", clone);
     }
 
+    // Dashboard: live date and time under the title; Check-in / New member hidden here
     function placeDashboard() {
       const hd = document.querySelector("h1");
       if (!hd) return;
@@ -131,20 +141,85 @@
       hideEl(sub);
       findHeaderBtns().forEach(hideEl);
     }
-    setInterval(() => { placeSubNav(); placeDashboard(); }, 700);
+
+    // ----- Subscription panel, shown in the dashboard area -----
+    const card = "background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin-bottom:14px";
+    const payBtn = (href, label) => `<a href="${href}" target="_blank" rel="noopener" style="display:block;margin-top:14px;padding:13px;border-radius:12px;background:#3b5bdb;color:#fff;font-weight:700;text-align:center;text-decoration:none">${label}</a>`;
+    function buildSubPanel() {
+      const p = document.createElement("div");
+      p.id = "subPanel";
+      p.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:240px;overflow:auto;background:#f9fafb;color:#111827;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;padding:28px 32px;z-index:40;display:none;box-sizing:border-box";
+      p.innerHTML = `
+        <div style="font-size:24px;font-weight:700">Subscription</div>
+        <div style="color:#6b7280;font-size:14px;margin:2px 0 18px">Your plan and payments</div>
+        <div id="subStatus" style="${card}"><div style="color:#6b7280">Checking your plan…</div></div>
+        <div style="font-size:18px;font-weight:700;margin:4px 0 2px">Choose a plan</div>
+        <div style="color:#6b7280;font-size:14px;margin-bottom:14px">Pay securely with Cashfree.</div>
+        <div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+          <div style="${card};margin-bottom:0">
+            <div style="font-size:12px;font-weight:700;color:#3b5bdb;background:#eef2ff;border-radius:99px;display:inline-block;padding:4px 10px">Monthly</div>
+            <div style="font-size:38px;font-weight:800;margin:10px 0 4px">₹49 <span style="font-size:15px;color:#6b7280;font-weight:600">/ month</span></div>
+            <div style="color:#374151;font-size:14px;line-height:1.9">✓ Unlimited members and plans<br>✓ Check-in and check-out for members<br>✓ Member app with attendance and workout plan<br>✓ Payments, renewals and reports</div>
+            ${payBtn(CASHFREE_LINKS.monthly, "Pay ₹49 with Cashfree")}
+          </div>
+          <div style="${card};margin-bottom:0">
+            <div style="font-size:12px;font-weight:700;color:#3b5bdb;background:#eef2ff;border-radius:99px;display:inline-block;padding:4px 10px">Yearly · save ₹89</div>
+            <div style="font-size:38px;font-weight:800;margin:10px 0 4px">₹499 <span style="font-size:15px;color:#6b7280;font-weight:600">/ year</span></div>
+            <div style="color:#374151;font-size:14px;line-height:1.9">✓ Everything in Monthly<br>✓ Two months free compared to paying monthly<br>✓ Access for 12 months</div>
+            ${payBtn(CASHFREE_LINKS.yearly, "Pay ₹499 with Cashfree")}
+          </div>
+        </div>
+        <div style="${card};margin-top:14px">
+          <div style="font-size:16px;font-weight:700;margin-bottom:8px">Refund details</div>
+          <div style="font-size:14px;color:#374151;line-height:1.8"><b>Monthly plan:</b> refund available within 3 days of payment.<br><b>Yearly plan:</b> refund available within 7 days of payment.</div>
+          <div style="font-size:14px;color:#6b7280;margin-top:10px">To ask for a refund, email <a href="mailto:${SUPPORT_EMAIL}" style="color:#3b5bdb">${SUPPORT_EMAIL}</a> with your gym name and payment ID. Approved refunds go back to your original payment method.</div>
+        </div>`;
+      document.body.appendChild(p);
+      return p;
+    }
+    async function fillSubStatus(p) {
+      const box = p.querySelector("#subStatus");
+      try {
+        await import("./firebase-backend.js?v=13");
+        const info = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
+        const s = subStatus(info);
+        if (s.state === "paid") box.innerHTML = `<div style="font-size:12px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:99px;display:inline-block;padding:4px 10px">Plan active</div><div style="font-size:20px;font-weight:700;margin-top:8px">Paid until ${fmtDate(s.until)}</div><div style="color:#6b7280;font-size:14px">You can pay again before then to extend.</div>`;
+        else if (s.state === "trial") box.innerHTML = `<div style="font-size:12px;font-weight:700;color:#3b5bdb;background:#eef2ff;border-radius:99px;display:inline-block;padding:4px 10px">Free trial</div><div style="font-size:20px;font-weight:700;margin-top:8px">${s.days} day${s.days>1?"s":""} left</div><div style="color:#6b7280;font-size:14px">Subscribe before the trial ends to keep using IronBook.</div>`;
+        else box.innerHTML = `<div style="font-size:12px;font-weight:700;color:#b91c1c;background:#fee2e2;border-radius:99px;display:inline-block;padding:4px 10px">Trial ended</div><div style="font-size:20px;font-weight:700;margin-top:8px">Subscribe to continue</div><div style="color:#6b7280;font-size:14px">Your data is safe. Pay for a plan below, and your dashboard stays open once it's active.</div>`;
+      } catch (e) {
+        box.innerHTML = `<div style="font-weight:700">Could not load your plan</div><div style="color:#6b7280;font-size:14px">Check your internet connection and open Subscription again.</div>`;
+        p.dataset.loading = "";
+      }
+    }
+    function syncSub() {
+      const on = onSub();
+      let p = document.getElementById("subPanel");
+      if (on) {
+        if (!p) p = buildSubPanel();
+        const aside = document.querySelector("aside");
+        p.style.left = aside ? Math.round(aside.getBoundingClientRect().right) + "px" : "0px";
+        p.style.display = "block";
+        if (!p.dataset.loaded && !p.dataset.loading) { p.dataset.loading = "1"; fillSubStatus(p).then(() => { p.dataset.loaded = "1"; }); }
+      } else if (p) p.style.display = "none";
+      const lb = document.getElementById("lockBox");
+      if (lb) lb.style.display = on ? "none" : "";   // lets an expired owner reach the plans
+    }
+
+    window.addEventListener("hashchange", syncSub);
+    setInterval(() => { placeSubNav(); placeDashboard(); syncSub(); }, 700);
 
     try {
       await import("./firebase-backend.js?v=13");
       const info = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
       st = subStatus(info);
       if (st.state === "expired") {
-        place(`<div id="lockBox" style="position:fixed;inset:0;z-index:10000;background:rgba(5,8,14,.9);display:grid;place-items:center;padding:16px;font-family:system-ui,sans-serif"><div style="max-width:420px;width:100%;background:#111827;border:1px solid #1f2937;border-radius:20px;padding:24px;color:#e5e7eb;text-align:center"><div style="font-size:40px">🔒</div><h2 style="margin:8px 0">Your free trial has ended</h2><p style="color:#9ca3af">Subscribe for ₹${PRICE} per month to keep using IronBook. Your members and data are safe.</p><a href="./subscribe.html" style="display:block;margin-top:14px;padding:14px;border-radius:14px;background:#a3e635;color:#0b0f19;font-weight:800;text-decoration:none">Subscribe for ₹${PRICE}/month</a><button id="lockOut" style="margin-top:10px;background:none;border:0;color:#9ca3af;text-decoration:underline;cursor:pointer">Log out</button></div></div>`);
+        place(`<div id="lockBox" style="position:fixed;inset:0;z-index:10000;background:rgba(5,8,14,.9);display:grid;place-items:center;padding:16px;font-family:system-ui,sans-serif"><div style="max-width:420px;width:100%;background:#111827;border:1px solid #1f2937;border-radius:20px;padding:24px;color:#e5e7eb;text-align:center"><div style="font-size:40px">🔒</div><h2 style="margin:8px 0">Your free trial has ended</h2><p style="color:#9ca3af">Subscribe for ₹49 per month to keep using IronBook. Your members and data are safe.</p><a href="#/subscription" style="display:block;margin-top:14px;padding:14px;border-radius:14px;background:#3b5bdb;color:#fff;font-weight:800;text-decoration:none">See plans</a><button id="lockOut" style="margin-top:10px;background:none;border:0;color:#9ca3af;text-decoration:underline;cursor:pointer">Log out</button></div></div>`);
         document.getElementById("lockOut").onclick = async () => {
           try { await window.IronFirebase.request("POST", "/api/auth/logout"); } catch (e) {}
           localStorage.removeItem("ironbook-user"); location.replace("./index.html");
         };
       }
-      placeDashboard();
+      syncSub();
     } catch (e) { console.warn("Subscription check skipped:", e?.message || e); }
   </script>
 </body>
