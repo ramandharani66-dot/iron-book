@@ -356,7 +356,7 @@ async function doAct(){
       if(isExpired()) throw Object.assign(new Error('expired'),{code:'expired'});
       if(today.some(x=>x.checkOutAt)) throw Object.assign(new Error('doneToday'),{code:'doneToday'});
       const now=new Date(), day=ymd(now), id=`${S.memberId}_${day}_${lastN+1}`;
-      await setDoc(ckRef(id),{id,memberId:S.memberId,date:day,time:hhmm(now),checkInAt:serverTimestamp(),checkOutAt:null,breakMs:0,breakStart:null,graceMs:0,source:'member'});
+      await setDoc(ckRef(id),{id,memberId:S.memberId,date:day,time:hhmm(now),checkInAt:serverTimestamp(),checkOutAt:null,breakMs:0,breakStart:null,graceMs:0,targetMin:plan.workMin,source:'member'});
       localStorage.setItem(OPEN_KEY,id);
     }
     await loadData(); render();
