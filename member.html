@@ -102,6 +102,15 @@ a{color:var(--accent)}
 <a class="li" href="./about.html"><span>ℹ️ About IronBook</span><span>›</span></a></div>
 <button id="logoutBtn" class="btn" type="button" style="background:none;border:2px solid var(--accent);color:var(--accent)">Log out</button></section>
 </div>
+<div id="coModal" class="hidden" style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px">
+<div style="background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;max-width:360px;width:100%;color:var(--text)">
+<div id="coIcon" style="font-size:40px;text-align:center"></div>
+<h2 id="coTitle" style="text-align:center;margin:8px 0 6px"></h2>
+<p id="coText" class="muted" style="text-align:center;line-height:1.5;margin:0 0 16px"></p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<button id="coCancel" class="btn" type="button" style="margin-top:0;background:transparent;border:1px solid var(--line);color:var(--text)">Cancel</button>
+<button id="coOk" class="btn" type="button" style="margin-top:0;color:#fff">Check out</button>
+</div></div></div>
 <div class="tabs"><button data-t="home" class="on"><b>👤</b>Profile</button><button data-t="cal"><b>📅</b>Calendar</button><button data-t="sch"><b>🏋️</b>Schedule</button><button data-t="set"><b>⚙️</b>Settings</button></div>
 </div></div>
 <script>try{if(localStorage.getItem("ironbook-theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
@@ -200,6 +209,20 @@ $('regPhone').addEventListener('keydown',e=>{ if(e.key==='Enter') doRegister(); 
 $('regBack').addEventListener('click',async()=>{ await cancelPending(); $('loginErr').textContent=''; show('login'); });
 
 /* ---------- Home ---------- */
+/* ---------- Check-out popup: warns when the workout target is not reached ---------- */
+function act(){
+  if(busy) return;
+  if(!openSess) return doAct();
+  const left=targetMs()-workMs(openSess,Date.now()), ok=left<=0;
+  $('coIcon').textContent = ok ? '\u2705' : '\u26A0\uFE0F';
+  $('coTitle').textContent = ok ? 'Workout complete' : 'Workout not complete';
+  $('coTitle').style.color = ok ? '#15803d' : '#b91c1c';
+  $('coText').textContent = ok
+    ? `You reached your ${plan.workMin}-minute workout. If you check out now, today will be marked Present.`
+    : `You still need ${Math.ceil(left/60000)} min to reach your ${plan.workMin}-minute workout. If you check out now, today will be marked Absent.`;
+  $('coOk').style.background = ok ? '#15803d' : '#b91c1c';
+  $('coModal').classList.remove('hidden');
+}
 /* ---------- Daily workout time, breaks and automatic checkout ---------- */
 let plan={workMin:60,breakMin:20}, settling=false;
 const GRACE_MS=2*60*1000;                 // extra 2 minutes when a break runs out by itself
@@ -318,7 +341,7 @@ async function showHome(){
     }else renderTimes();
   },1000);
 }
-async function act(){
+async function doAct(){
   if(busy) return; busy=true;
   const btn=$('actionBtn'), err=$('homeErr'); err.textContent=''; btn.disabled=true;
   try{
@@ -369,6 +392,8 @@ $('loginBtn').addEventListener('click',doLogin);
 $('pin').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
 $('mid').addEventListener('keydown',e=>{ if(e.key==='Enter') $('pin').focus(); });
 $('actionBtn').addEventListener('click',act);
+$('coCancel').addEventListener('click',()=>$('coModal').classList.add('hidden'));
+$('coOk').addEventListener('click',async()=>{ $('coModal').classList.add('hidden'); await doAct(); });
 $('breakBtn').addEventListener('click',breakAction);
 $('savePlanBtn').addEventListener('click',async()=>{
   const w=Math.round(Number($('planWork').value)), b=Math.round(Number($('planBreak').value)), msg=$('planMsg');
