@@ -17,13 +17,14 @@
     .ok{background:var(--lime);color:var(--ink)} .no{background:transparent;border:1px solid var(--line);color:var(--text)}
     .btn:disabled{opacity:.5;cursor:wait}
     .err{color:var(--red)}
+    .tag{font-size:12px;font-weight:700;color:var(--lime);background:#1a2a16;border-radius:99px;padding:3px 9px}
     .hidden{display:none!important}
   </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Payment approvals</h1>
-  <p class="muted">Check each UTR in your UPI app or bank statement before approving. Approving adds 30 days.</p>
+  <p class="muted">Check each Cashfree payment ID in your Cashfree dashboard before approving. Monthly adds 30 days, yearly adds 365 days.</p>
   <div id="loginBox" class="card hidden">
     <button id="signin" class="btn ok" type="button">Sign in with Google</button>
     <div id="loginMsg" class="muted" style="margin-top:8px"></div>
@@ -42,6 +43,7 @@
   const auth = getAuth(app), db = getFirestore(app);
   const $ = (id) => document.getElementById(id);
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
   $("signin").addEventListener("click", async () => {
     $("loginMsg").textContent = "";
@@ -66,17 +68,22 @@
       const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0));
       $("status").textContent = rows.length ? `${rows.length} pending` : "No pending payments.";
-      $("list").innerHTML = rows.map(r => `
-        <div class="card" data-id="${r.id}">
-          <div class="row"><b>${esc(r.gymName || "Gym")}</b><span class="muted">₹${r.amount}</span></div>
+      $("list").innerHTML = rows.map(r => {
+        const plan = r.plan === "yearly" ? "yearly" : "monthly";
+        const days = plan === "yearly" ? 365 : 30;
+        const ref = r.paymentRef || r.utr || "";
+        return `
+        <div class="card">
+          <div class="row"><b>${esc(r.gymName || "Gym")}</b><span class="tag">${plan === "yearly" ? "Yearly · ₹499" : "Monthly · ₹49"}</span></div>
           <div class="muted">${esc(r.email || "")}</div>
-          <div class="muted">UTR: <b style="color:var(--text)">${esc(r.utr)}</b></div>
+          <div class="muted">Payment ID: <b style="color:var(--text)">${esc(ref)}</b></div>
           <div class="muted">Sent: ${r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : "—"}</div>
           <div class="row" style="margin-top:10px">
-            <button class="btn ok" data-approve="${r.id}" data-owner="${r.ownerUid}" data-utr="${esc(r.utr)}">Approve (+30 days)</button>
+            <button class="btn ok" data-approve="${r.id}" data-owner="${r.ownerUid}" data-ref="${esc(ref)}" data-plan="${plan}" data-days="${days}">Approve (+${days} days)</button>
             <button class="btn no" data-reject="${r.id}">Reject</button>
           </div>
-        </div>`).join("");
+        </div>`;
+      }).join("");
     } catch (e) { $("status").innerHTML = `<span class="err">Could not load: ${esc(e.code || e.message)}</span>`; }
   }
 
@@ -89,8 +96,8 @@
         const cur = await getDoc(subRef), prev = cur.exists() ? cur.data().paidUntil : null;
         const today = ymd(new Date());
         const base = prev && prev >= today ? new Date(prev + "T00:00:00") : new Date();
-        base.setDate(base.getDate() + 30);
-        await setDoc(subRef, { paidUntil: ymd(base), lastUtr: b.dataset.utr, updatedAt: Date.now() }, { merge: true });
+        base.setDate(base.getDate() + Number(b.dataset.days));
+        await setDoc(subRef, { paidUntil: ymd(base), lastRef: b.dataset.ref, lastPlan: b.dataset.plan, updatedAt: Date.now() }, { merge: true });
         await updateDoc(doc(db, "subRequests", b.dataset.approve), { status: "approved" });
       } else if (b.dataset.reject) {
         await updateDoc(doc(db, "subRequests", b.dataset.reject), { status: "rejected" });
@@ -98,8 +105,6 @@
       load();
     } catch (err) { $("status").innerHTML = `<span class="err">Failed: ${esc(err.code || err.message)}</span>`; b.disabled = false; }
   });
-
-  function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 </script>
 </body>
 </html>
