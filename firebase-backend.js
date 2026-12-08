@@ -71,6 +71,8 @@ function normCheckin(d){
  const ci=tsMs(d.checkInAt),co=tsMs(d.checkOutAt),o={...d};
  if(ci){const dt=new Date(ci);o.checkInAt=ci;o.date=`${dt.getFullYear()}-${two(dt.getMonth()+1)}-${two(dt.getDate())}`;o.time=`${two(dt.getHours())}:${two(dt.getMinutes())}`}
  o.checkOutAt=co||null;
+ o.breakMs=Number(d.breakMs)||0;
+ o.breakStart=tsMs(d.breakStart)||null;
  return o;
 }
 /* --------------------------------------------------------- */
