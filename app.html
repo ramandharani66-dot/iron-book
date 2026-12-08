@@ -117,6 +117,26 @@
       holder.insertAdjacentElement("afterend", clone);
     }
 
+    // Phone top bar: Subscription icon next to the Settings icon
+    function placeMobileSub() {
+      if (document.getElementById("subNavMobile")) return;
+      const settingsIcon = document.querySelector('[data-testid="link-mobile-settings"]');
+      if (!settingsIcon) return;
+      const c = settingsIcon.cloneNode(true);
+      c.id = "subNavMobile";
+      c.setAttribute("href", "#/subscription");
+      c.setAttribute("aria-label", "Subscription");
+      c.setAttribute("data-testid", "link-mobile-subscription");
+      c.classList.remove("ml-auto");
+      const svg = c.querySelector("svg");
+      if (svg) {
+        const t = document.createElement("span"); t.innerHTML = CARD_ICON;
+        const icon = t.firstElementChild; icon.setAttribute("class", svg.getAttribute("class") || "");
+        svg.replaceWith(icon);
+      }
+      settingsIcon.insertAdjacentElement("beforebegin", c);
+    }
+
     // Dashboard: live date and time under the title; Check-in / New member hidden here
     function placeDashboard() {
       const hd = document.querySelector("h1");
@@ -140,6 +160,7 @@
       p.id = "subPanel";
       p.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:240px;overflow:auto;background:#f9fafb;color:#111827;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;padding:28px 32px;z-index:40;display:none;box-sizing:border-box";
       p.innerHTML = `
+        <button id="subBack" type="button" style="margin-bottom:14px;background:none;border:0;color:#3b5bdb;font-weight:700;font-size:14px;cursor:pointer;padding:0">&larr; Back to dashboard</button>
         <div style="font-size:24px;font-weight:700">Subscription</div>
         <div style="color:#6b7280;font-size:14px;margin:2px 0 18px">Your plan and payments</div>
         <div id="subStatus" style="${card}"><div style="color:#6b7280">Checking your plan…</div></div>
@@ -165,6 +186,7 @@
           <div style="font-size:14px;color:#6b7280;margin-top:10px">To ask for a refund, email <a href="mailto:${SUPPORT_EMAIL}" style="color:#3b5bdb">${SUPPORT_EMAIL}</a> with your gym name and payment ID. Approved refunds go back to your original payment method.</div>
         </div>`;
       document.body.appendChild(p);
+      p.querySelector("#subBack").onclick = () => { location.hash = "#/"; };
       return p;
     }
     const pill = (text, bg, fg) => `<div style="font-size:12px;font-weight:700;color:${fg};background:${bg};border-radius:99px;display:inline-block;padding:4px 10px">${text}</div>`;
@@ -210,7 +232,7 @@
 
     window.addEventListener("hashchange", syncSub);
     let queued = false;
-    const runAll = () => { queued = false; placeSubNav(); placeDashboard(); syncSub(); };
+    const runAll = () => { queued = false; placeSubNav(); placeMobileSub(); placeDashboard(); syncSub(); };
     new MutationObserver(() => { if (!queued) { queued = true; queueMicrotask(runAll); } })
       .observe(document.body, { childList: true, subtree: true });
     setInterval(runAll, 700);
