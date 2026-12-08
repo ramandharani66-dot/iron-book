@@ -25,6 +25,14 @@ async function accessState(){
   const trialEnd=sub.trialEnds?Date.parse(sub.trialEnds):start+TRIAL_DAYS*864e5;
   return {state:Date.now()<trialEnd?'trial':'free',sub,trialEnd};
 }
+// Small owner record for your admin page: email, gym name, last seen (no member data)
+async function touchOwner(){
+  const u=auth.currentUser; if(!u)return;
+  try{
+    const st=await getDoc(ref('settings',1));
+    await setDoc(doc(db,'ownersIndex',u.uid),{email:u.email||'',gymName:(st.exists()&&st.data().gymName)||'',createdAt:Date.parse(u.metadata?.creationTime||'')||0,lastSeen:Date.now()},{merge:true});
+  }catch(e){ console.warn('Owner record skipped',e?.code||e); }
+}
 async function checkLimit(kind){
   const acc=await accessState();
   if(acc.state!=='free')return;
@@ -103,7 +111,7 @@ async function request(method,path,data={}){
   await ensureSettings(data);try{await ensureGymCode()}catch(e){console.warn('Gym code setup failed',e)}return response({token:await result.user.getIdToken(),user:{id:result.user.uid,name:result.user.displayName||'Owner',email:result.user.email}});
  }
  if(!auth.currentUser)throw Error('Please log in first.');
- if(path==='/api/subscription'&&method==='GET'){const acc=await accessState();return response({sub:acc.sub,state:acc.state,trialEnd:acc.trialEnd,limits:{members:FREE_MEMBERS,plans:FREE_PLANS},email:auth.currentUser.email||''})}
+ if(path==='/api/subscription'&&method==='GET'){const acc=await accessState();await touchOwner();return response({sub:acc.sub,state:acc.state,trialEnd:acc.trialEnd,limits:{members:FREE_MEMBERS,plans:FREE_PLANS},email:auth.currentUser.email||''})}
  if(path==='/api/subscription/request'&&method==='POST'){
   const prices={monthly:49,yearly:499};
   const plan=String(data.plan||'');
