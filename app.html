@@ -34,7 +34,7 @@
 
     <script type="module">
       try {
-        await import("./firebase-backend.js?v=13");
+        await import("./firebase-backend.js?v=14");
         await import("./assets/index-Dh8Xv2qj.js?v=12");
       } catch (error) {
         console.error("IronBook initialization failed:", error);
@@ -64,29 +64,18 @@
     </script>
   
   <script type="module">
-    // Subscription opens inside the dashboard area; trial lock; live date line on the dashboard
-    const LAUNCH = Date.parse("2026-12-07T00:00:00+05:30");   // trials start from this date
-    const TRIAL_DAYS = 14, DAY = 864e5;
-    // ===== Set these to your own details =====
+    // Dashboard: date line, Subscription panel, trial and free-plan notices (no lock screen)
     const CASHFREE_LINKS = {
-      monthly: "https://REPLACE-WITH-CASHFREE-MONTHLY-LINK",   // ₹49 payment link from Cashfree
-      yearly:  "https://REPLACE-WITH-CASHFREE-YEARLY-LINK"     // ₹499 payment link from Cashfree
+      monthly: "https://REPLACE-WITH-CASHFREE-MONTHLY-LINK",   // ₹49 payment link
+      yearly:  "https://REPLACE-WITH-CASHFREE-YEARLY-LINK"     // ₹499 payment link
     };
     const SUPPORT_EMAIL = "support@yourdomain.com";
-    // =========================================
+    const DAY = 864e5;
     const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
-    const fmtDate = (s) => { const [y,m,d] = s.split("-").map(Number); return `${d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1]} ${y}`; };
-    function subStatus(info) {
-      const sub = info.sub || {};
-      if (sub.paidUntil && sub.paidUntil >= todayStr()) return { state: "paid", until: sub.paidUntil };
-      const start = Math.max(info.createdAt || 0, LAUNCH);
-      const end = sub.trialEnds ? Date.parse(sub.trialEnds) : start + TRIAL_DAYS * DAY;
-      if (Date.now() < end) return { state: "trial", days: Math.max(1, Math.ceil((end - Date.now()) / DAY)) };
-      return { state: "expired" };
-    }
-    const place = (html) => { const d = document.createElement("div"); d.innerHTML = html; document.body.appendChild(d.firstElementChild); };
+    const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const fmtDate = (s) => { const [y,m,d] = s.split("-").map(Number); return `${d} ${MON[m-1]} ${y}`; };
     const CARD_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
-    let st = null, hiddenEls = [];
+    let info = null, hiddenEls = [];
     const onDash = () => location.hash === "" || location.hash === "#" || location.hash === "#/";
     const onSub = () => location.hash === "#/subscription";
     const findHeaderBtns = () => [...document.querySelectorAll("button")].filter(b => ["Check-in", "New member"].includes(b.textContent.trim()));
@@ -102,7 +91,7 @@
       return `${dt} · ${tm}`;
     }
 
-    // Sidebar: "Subscription" directly below "Settings" (opens inside the dashboard, not a new page)
+    // Sidebar: "Subscription" directly below "Settings" (opens inside the dashboard)
     function placeSubNav() {
       if (document.getElementById("subNav")) return;
       const links = [...document.querySelectorAll("a")];
@@ -154,19 +143,19 @@
         <div style="color:#6b7280;font-size:14px;margin:2px 0 18px">Your plan and payments</div>
         <div id="subStatus" style="${card}"><div style="color:#6b7280">Checking your plan…</div></div>
         <div style="font-size:18px;font-weight:700;margin:4px 0 2px">Choose a plan</div>
-        <div style="color:#6b7280;font-size:14px;margin-bottom:14px">Pay securely with Cashfree.</div>
+        <div style="color:#6b7280;font-size:14px;margin-bottom:14px">Pick the plan that suits your gym.</div>
         <div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
           <div style="${card};margin-bottom:0">
             <div style="font-size:12px;font-weight:700;color:#3b5bdb;background:#eef2ff;border-radius:99px;display:inline-block;padding:4px 10px">Monthly</div>
             <div style="font-size:38px;font-weight:800;margin:10px 0 4px">₹49 <span style="font-size:15px;color:#6b7280;font-weight:600">/ month</span></div>
             <div style="color:#374151;font-size:14px;line-height:1.9">✓ Unlimited members and plans<br>✓ Check-in and check-out for members<br>✓ Member app with attendance and workout plan<br>✓ Payments, renewals and reports</div>
-            ${payBtn(CASHFREE_LINKS.monthly, "Pay ₹49 with Cashfree")}
+            ${payBtn(CASHFREE_LINKS.monthly, "Pay ₹49")}
           </div>
           <div style="${card};margin-bottom:0">
             <div style="font-size:12px;font-weight:700;color:#3b5bdb;background:#eef2ff;border-radius:99px;display:inline-block;padding:4px 10px">Yearly · save ₹89</div>
             <div style="font-size:38px;font-weight:800;margin:10px 0 4px">₹499 <span style="font-size:15px;color:#6b7280;font-weight:600">/ year</span></div>
             <div style="color:#374151;font-size:14px;line-height:1.9">✓ Everything in Monthly<br>✓ Two months free compared to paying monthly<br>✓ Access for 12 months</div>
-            ${payBtn(CASHFREE_LINKS.yearly, "Pay ₹499 with Cashfree")}
+            ${payBtn(CASHFREE_LINKS.yearly, "Pay ₹499")}
           </div>
         </div>
         <div style="${card};margin-top:14px">
@@ -177,15 +166,20 @@
       document.body.appendChild(p);
       return p;
     }
+    const pill = (text, bg, fg) => `<div style="font-size:12px;font-weight:700;color:${fg};background:${bg};border-radius:99px;display:inline-block;padding:4px 10px">${text}</div>`;
+    function renderStatus(box, i) {
+      const days = Math.max(1, Math.ceil((i.trialEnd - Date.now()) / DAY));
+      if (i.state === "paid") box.innerHTML = `${pill("Plan active","#dcfce7","#15803d")}<div style="font-size:20px;font-weight:700;margin-top:8px">Paid until ${fmtDate(i.sub.paidUntil)}</div><div style="color:#6b7280;font-size:14px">Unlimited members and plans.</div>`;
+      else if (i.state === "trial") box.innerHTML = `${pill("Free trial","#eef2ff","#3b5bdb")}<div style="font-size:20px;font-weight:700;margin-top:8px">${days} day${days>1?"s":""} left</div><div style="color:#6b7280;font-size:14px">Full access to all features until the trial ends.</div>`;
+      else box.innerHTML = `${pill("Free plan","#fef3c7","#92400e")}<div style="font-size:20px;font-weight:700;margin-top:8px">Up to ${i.limits.members} members and ${i.limits.plans} plans</div><div style="color:#6b7280;font-size:14px">Subscribe for unlimited members and plans.</div>`;
+    }
     async function fillSubStatus(p) {
       const box = p.querySelector("#subStatus");
       try {
-        await import("./firebase-backend.js?v=13");
-        const info = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
-        const s = subStatus(info);
-        if (s.state === "paid") box.innerHTML = `<div style="font-size:12px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:99px;display:inline-block;padding:4px 10px">Plan active</div><div style="font-size:20px;font-weight:700;margin-top:8px">Paid until ${fmtDate(s.until)}</div><div style="color:#6b7280;font-size:14px">You can pay again before then to extend.</div>`;
-        else if (s.state === "trial") box.innerHTML = `<div style="font-size:12px;font-weight:700;color:#3b5bdb;background:#eef2ff;border-radius:99px;display:inline-block;padding:4px 10px">Free trial</div><div style="font-size:20px;font-weight:700;margin-top:8px">${s.days} day${s.days>1?"s":""} left</div><div style="color:#6b7280;font-size:14px">Subscribe before the trial ends to keep using IronBook.</div>`;
-        else box.innerHTML = `<div style="font-size:12px;font-weight:700;color:#b91c1c;background:#fee2e2;border-radius:99px;display:inline-block;padding:4px 10px">Trial ended</div><div style="font-size:20px;font-weight:700;margin-top:8px">Subscribe to continue</div><div style="color:#6b7280;font-size:14px">Your data is safe. Pay for a plan below, and your dashboard stays open once it's active.</div>`;
+        await import("./firebase-backend.js?v=14");
+        const i = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
+        renderStatus(box, i);
+        p.dataset.loaded = "1";
       } catch (e) {
         box.innerHTML = `<div style="font-weight:700">Could not load your plan</div><div style="color:#6b7280;font-size:14px">Check your internet connection and open Subscription again.</div>`;
         p.dataset.loading = "";
@@ -199,25 +193,41 @@
         const aside = document.querySelector("aside");
         p.style.left = aside ? Math.round(aside.getBoundingClientRect().right) + "px" : "0px";
         p.style.display = "block";
-        if (!p.dataset.loaded && !p.dataset.loading) { p.dataset.loading = "1"; fillSubStatus(p).then(() => { p.dataset.loaded = "1"; }); }
+        if (!p.dataset.loaded && !p.dataset.loading) { p.dataset.loading = "1"; fillSubStatus(p); }
       } else if (p) p.style.display = "none";
-      const lb = document.getElementById("lockBox");
-      if (lb) lb.style.display = on ? "none" : "";   // lets an expired owner reach the plans
+    }
+
+    // Small notice card (top right); closes on click
+    function notice(id, title, body, closeText, ctaText) {
+      if (document.getElementById(id)) return;
+      const d = document.createElement("div"); d.id = id;
+      d.style.cssText = "position:fixed;top:16px;right:16px;width:340px;max-width:calc(100vw - 32px);background:#fff;color:#111827;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:16px;z-index:9000;font-family:system-ui,-apple-system,sans-serif;font-size:14px;box-sizing:border-box";
+      d.innerHTML = `<div style="font-weight:700;font-size:15px;margin-bottom:4px">${title}</div><div style="color:#4b5563;line-height:1.5">${body}</div><div style="display:flex;gap:8px;margin-top:12px">${ctaText ? `<a href="#/subscription" data-close style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#3b5bdb;color:#fff;font-weight:700;text-decoration:none">${ctaText}</a>` : ""}<button data-close style="padding:9px 12px;border-radius:10px;border:1px solid #e5e7eb;background:#fff;color:#374151;cursor:pointer">${closeText}</button></div>`;
+      d.querySelectorAll("[data-close]").forEach(el => el.addEventListener("click", () => d.remove()));
+      document.body.appendChild(d);
     }
 
     window.addEventListener("hashchange", syncSub);
     setInterval(() => { placeSubNav(); placeDashboard(); syncSub(); }, 700);
 
     try {
-      await import("./firebase-backend.js?v=13");
-      const info = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
-      st = subStatus(info);
-      if (st.state === "expired") {
-        place(`<div id="lockBox" style="position:fixed;inset:0;z-index:10000;background:rgba(5,8,14,.9);display:grid;place-items:center;padding:16px;font-family:system-ui,sans-serif"><div style="max-width:420px;width:100%;background:#111827;border:1px solid #1f2937;border-radius:20px;padding:24px;color:#e5e7eb;text-align:center"><div style="font-size:40px">🔒</div><h2 style="margin:8px 0">Your free trial has ended</h2><p style="color:#9ca3af">Subscribe for ₹49 per month to keep using IronBook. Your members and data are safe.</p><a href="#/subscription" style="display:block;margin-top:14px;padding:14px;border-radius:14px;background:#3b5bdb;color:#fff;font-weight:800;text-decoration:none">See plans</a><button id="lockOut" style="margin-top:10px;background:none;border:0;color:#9ca3af;text-decoration:underline;cursor:pointer">Log out</button></div></div>`);
-        document.getElementById("lockOut").onclick = async () => {
-          try { await window.IronFirebase.request("POST", "/api/auth/logout"); } catch (e) {}
-          localStorage.removeItem("ironbook-user"); location.replace("./index.html");
-        };
+      await import("./firebase-backend.js?v=14");
+      info = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
+      const user = JSON.parse(localStorage.getItem("ironbook-user") || "null") || {};
+      const uid = user.id || "owner";
+      if (info.state === "trial") {
+        const key = "ironbook-welcome-" + uid;
+        if (!localStorage.getItem(key)) {
+          const end = new Date(info.trialEnd).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+          notice("welcomeNotice", "Welcome to IronBook 🎉", `Your 14-day free trial has started. You have full access to all features until ${end}.`, "Got it", null);
+          localStorage.setItem(key, "1");
+        }
+      } else if (info.state === "free") {
+        const key = "ironbook-freenotice-" + uid + "-" + todayStr();
+        if (!localStorage.getItem(key)) {
+          notice("freeNotice", "Your free trial has ended", `You are now on the Free plan: up to ${info.limits.members} members and ${info.limits.plans} plans. Subscribe for full access.`, "Later", "See plans");
+          localStorage.setItem(key, "1");
+        }
       }
       syncSub();
     } catch (e) { console.warn("Subscription check skipped:", e?.message || e); }
