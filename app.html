@@ -125,7 +125,8 @@
       let dl = document.getElementById("dateLine");
       if (!dl) { dl = document.createElement("div"); dl.id = "dateLine"; dl.style.cssText = "font-size:14px;color:#6b7280;margin-top:4px"; }
       if (dl.previousElementSibling !== hd) hd.insertAdjacentElement("afterend", dl);
-      dl.textContent = dashLine();
+      const dtxt = dashLine();
+      if (dl.textContent !== dtxt) dl.textContent = dtxt;
       const sub = [...document.querySelectorAll("*")].find(el => el.children.length === 0 && /^[A-Z][a-z]{2} 20\d\d/.test(el.textContent.trim()));
       hideEl(sub);
       findHeaderBtns().forEach(hideEl);
@@ -208,7 +209,11 @@
     }
 
     window.addEventListener("hashchange", syncSub);
-    setInterval(() => { placeSubNav(); placeDashboard(); syncSub(); }, 700);
+    let queued = false;
+    const runAll = () => { queued = false; placeSubNav(); placeDashboard(); syncSub(); };
+    new MutationObserver(() => { if (!queued) { queued = true; queueMicrotask(runAll); } })
+      .observe(document.body, { childList: true, subtree: true });
+    setInterval(runAll, 700);
 
     try {
       await import("./firebase-backend.js?v=15");
