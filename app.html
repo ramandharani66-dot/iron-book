@@ -34,8 +34,8 @@
 
     <script type="module">
       try {
-        await import("./firebase-backend.js?v=14");
-        await import("./assets/index-Dh8Xv2qj.js?v=12");
+        await import("./firebase-backend.js?v=15");
+        await import("./assets/index-Dh8Xv2qj.js?v=13");
       } catch (error) {
         console.error("IronBook initialization failed:", error);
 
@@ -176,7 +176,7 @@
     async function fillSubStatus(p) {
       const box = p.querySelector("#subStatus");
       try {
-        await import("./firebase-backend.js?v=14");
+        await import("./firebase-backend.js?v=15");
         const i = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
         renderStatus(box, i);
         p.dataset.loaded = "1";
@@ -211,7 +211,7 @@
     setInterval(() => { placeSubNav(); placeDashboard(); syncSub(); }, 700);
 
     try {
-      await import("./firebase-backend.js?v=14");
+      await import("./firebase-backend.js?v=15");
       info = await (await window.IronFirebase.request("GET", "/api/subscription")).json();
       const user = JSON.parse(localStorage.getItem("ironbook-user") || "null") || {};
       const uid = user.id || "owner";
