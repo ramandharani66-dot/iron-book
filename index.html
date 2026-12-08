@@ -103,7 +103,7 @@
   <script type="module">
     const $ = (id) => document.getElementById(id);
     let backendReady = null;
-    const loadBackend = () => (backendReady ||= import("./firebase-backend.js?v=13"));
+    const loadBackend = () => (backendReady ||= import("./firebase-backend.js?v=15"));
     const errText = (e) => {
       try { const j = JSON.parse(e.message); if (j && j.message) return j.message; } catch (x) {}
       return e.message || "Something went wrong. Please try again.";
