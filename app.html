@@ -274,7 +274,13 @@
         }
       }
       syncSub();
-    } catch (e) { console.warn("Subscription check skipped:", e?.message || e); }
+    } catch (e) {
+      console.warn("Subscription check skipped:", e?.message || e);
+      if (String(e?.message || "").indexOf("log in first") !== -1) {
+        localStorage.removeItem("ironbook-user");
+        location.replace("./index.html");
+      }
+    }
   </script>
 </body>
 </html>
