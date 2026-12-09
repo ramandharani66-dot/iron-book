@@ -148,8 +148,8 @@
       if (!hdr) return;
       const b = document.createElement("button");
       b.id = "mobileBack"; b.type = "button"; b.setAttribute("aria-label", "Back");
-      b.innerHTML = "&larr;";
-      b.style.cssText = "background:none;border:0;color:inherit;font-size:22px;line-height:1;padding:4px 8px 4px 0;cursor:pointer";
+      b.innerHTML = "&larr; Back";
+      b.style.cssText = "display:inline-flex;align-items:center;gap:4px;background:transparent;border:1px solid #d1d5db;color:inherit;font-size:14px;font-weight:600;line-height:1;padding:8px 12px;border-radius:999px;margin-right:8px;cursor:pointer;white-space:nowrap;flex-shrink:0";
       b.onclick = () => { location.hash = "#/"; };
       hdr.insertAdjacentElement("afterbegin", b);
     }
