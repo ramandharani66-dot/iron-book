@@ -63,6 +63,26 @@
         <div id="pending"></div>
         <div id="pendingStatus" class="muted"></div>
       </div>
+      <div class="card">
+        <h2>Grant or remove a plan</h2>
+        <p class="muted">Ask the owner for their <b>gym code</b> (Settings → Member check-in). Find the gym, check it's the right one, then add the plan.</p>
+        <div class="row" style="margin-top:8px">
+          <input id="gymCode" maxlength="6" placeholder="Gym code, e.g. K7QX2A" style="flex:1;min-width:160px;padding:9px;border-radius:10px;border:1px solid var(--line);font-size:14px;text-transform:uppercase">
+          <button id="findBtn" class="btn no" type="button">Find gym</button>
+        </div>
+        <div id="grantPreview" class="muted" style="margin-top:10px"></div>
+        <div id="grantForm" class="hidden" style="margin-top:10px">
+          <div class="row">
+            <select id="grantPlan" style="padding:9px;border-radius:10px;border:1px solid var(--line);font-size:14px"><option value="monthly">Monthly · +30 days (₹49)</option><option value="yearly">Yearly · +365 days (₹499)</option></select>
+            <input id="payRef" maxlength="60" placeholder="Cashfree payment ID" style="flex:1;min-width:180px;padding:9px;border-radius:10px;border:1px solid var(--line);font-size:14px">
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button id="grantBtn" class="btn ok" type="button">Add plan</button>
+            <button id="removeBtn" class="btn no" type="button">Remove paid plan</button>
+          </div>
+        </div>
+        <div id="grantMsg" class="muted" style="margin-top:10px"></div>
+      </div>
       <div class="muted" style="margin-top:10px">Revenue this month = approved payments this calendar month. Expected monthly income = monthly plans × ₹49 + yearly plans × ₹499 ÷ 12.</div>
     </div>
 
@@ -89,7 +109,7 @@
 <script type="module">
   import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
   import {getAuth,signInWithPopup,GoogleAuthProvider,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-  import {getFirestore,collection,getDocs,doc,getDoc,setDoc,updateDoc} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+  import {getFirestore,collection,getDocs,doc,getDoc,setDoc,updateDoc,addDoc} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
   const ADMIN_EMAIL = 'ramandharani66@gmail.com';
   const LAUNCH = Date.parse("2026-12-07T00:00:00+05:30");
@@ -256,6 +276,66 @@
       load();
     } catch (err) { $("pendingStatus").innerHTML = `<span class="err">Failed: ${esc(err.code || err.message)}</span>`; b.disabled = false; }
   });
+
+  // ---- grant or remove a plan using the gym code ----
+  let found = null;
+  const setGrantMsg = (msg, bad) => { $("grantMsg").innerHTML = bad ? `<span class="err">${esc(msg)}</span>` : esc(msg); };
+  const statusLine = (uid) => {
+    const r = rows.find(x => x.uid === uid);
+    if (!r) return "Not signed in yet";
+    return r.status === "paid" ? `Paid · ${r.plan === "yearly" ? "Yearly" : "Monthly"} until ${fmtDate(r.paidUntil)}` : (r.status === "trial" ? "Free trial" : "Free plan");
+  };
+  async function findGym() {
+    setGrantMsg(""); found = null; $("grantForm").classList.add("hidden");
+    const code = $("gymCode").value.trim().toUpperCase();
+    $("gymCode").value = code;
+    if (!/^[A-Z0-9]{6}$/.test(code)) { $("grantPreview").textContent = ""; setGrantMsg("Gym codes are 6 letters or numbers.", true); return; }
+    try {
+      const g = await getDoc(doc(db, "gyms", code));
+      if (!g.exists()) { $("grantPreview").textContent = ""; setGrantMsg("No gym has this code.", true); return; }
+      const ownerUid = g.data().ownerUid;
+      const row = rows.find(x => x.uid === ownerUid);
+      found = { code, ownerUid, gymName: g.data().gymName || (row && row.gym) || "", email: (row && row.email) || "" };
+      $("grantPreview").innerHTML = `<div class="card" style="margin-top:0"><b style="color:var(--text)">${esc(found.gymName || "(no name yet)")}</b><br>${esc(found.email || "Owner has not signed in yet")}<br>${esc(statusLine(ownerUid))}</div>`;
+      $("grantForm").classList.remove("hidden");
+    } catch (err) { setGrantMsg("Could not look up the gym: " + (err.code || err.message), true); }
+  }
+  async function grantPlan(removeIt) {
+    setGrantMsg("");
+    if (!found) { setGrantMsg("Find the gym first.", true); return; }
+    const payRef = $("payRef").value.trim();
+    if (!removeIt && !/^[A-Za-z0-9_-]{4,60}$/.test(payRef)) { setGrantMsg("Enter the Cashfree payment ID first. It is needed for the record.", true); return; }
+    const plan = $("grantPlan").value === "yearly" ? "yearly" : "monthly";
+    const days = plan === "yearly" ? 365 : 30;
+    const subRef = doc(db, "subscriptions", found.ownerUid);
+    try {
+      let newUntil = "";
+      if (removeIt) {
+        const y = new Date(); y.setDate(y.getDate() - 1); newUntil = ymd(y);
+        await setDoc(subRef, { paidUntil: newUntil, lastPlan: "", lastRef: "removed by admin", updatedAt: Date.now() }, { merge: true });
+      } else {
+        const cur = await getDoc(subRef), prev = cur.exists() ? cur.data().paidUntil : null;
+        const today = ymd(new Date());
+        const base = prev && prev >= today ? new Date(prev + "T00:00:00") : new Date();
+        base.setDate(base.getDate() + days);
+        newUntil = ymd(base);
+        await setDoc(subRef, { paidUntil: newUntil, lastPlan: plan, lastRef: payRef, updatedAt: Date.now() }, { merge: true });
+      }
+      await addDoc(collection(db, "grants"), {
+        action: removeIt ? "remove" : "add", plan: removeIt ? "" : plan, gymCode: found.code,
+        ownerUid: found.ownerUid, gymName: found.gymName, paymentRef: removeIt ? "" : payRef,
+        paidUntil: newUntil, by: auth.currentUser ? auth.currentUser.email : "", at: Date.now()
+      });
+      setGrantMsg(removeIt ? `Paid plan removed for ${found.gymName || found.code}. Back on the Free plan.`
+        : `${plan === "yearly" ? "Yearly" : "Monthly"} plan added for ${found.gymName || found.code}. Active until ${fmtDate(newUntil)}.`);
+      found = null; $("gymCode").value = ""; $("payRef").value = ""; $("grantPreview").textContent = ""; $("grantForm").classList.add("hidden");
+      load();
+    } catch (err) { setGrantMsg("Failed: " + (err.code || err.message), true); }
+  }
+  $("findBtn").addEventListener("click", findGym);
+  $("gymCode").addEventListener("keydown", (ev) => { if (ev.key === "Enter") findGym(); });
+  $("grantBtn").addEventListener("click", () => grantPlan(false));
+  $("removeBtn").addEventListener("click", () => grantPlan(true));
 </script>
 </body>
 </html>
