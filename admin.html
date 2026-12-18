@@ -63,26 +63,6 @@
         <div id="pending"></div>
         <div id="pendingStatus" class="muted"></div>
       </div>
-      <div class="card">
-        <h2>Grant or remove a plan</h2>
-        <p class="muted">Ask the owner for their <b>gym code</b> (Settings → Member check-in). Find the gym, check it's the right one, then add the plan.</p>
-        <div class="row" style="margin-top:8px">
-          <input id="gymCode" maxlength="6" placeholder="Gym code, e.g. K7QX2A" style="flex:1;min-width:160px;padding:9px;border-radius:10px;border:1px solid var(--line);font-size:14px;text-transform:uppercase">
-          <button id="findBtn" class="btn no" type="button">Find gym</button>
-        </div>
-        <div id="grantPreview" class="muted" style="margin-top:10px"></div>
-        <div id="grantForm" class="hidden" style="margin-top:10px">
-          <div class="row">
-            <select id="grantPlan" style="padding:9px;border-radius:10px;border:1px solid var(--line);font-size:14px"><option value="monthly">Monthly · +30 days (₹49)</option><option value="yearly">Yearly · +365 days (₹499)</option></select>
-            <input id="payRef" maxlength="60" placeholder="Cashfree payment ID" style="flex:1;min-width:180px;padding:9px;border-radius:10px;border:1px solid var(--line);font-size:14px">
-          </div>
-          <div class="row" style="margin-top:10px">
-            <button id="grantBtn" class="btn ok" type="button">Add plan</button>
-            <button id="removeBtn" class="btn no" type="button">Remove paid plan</button>
-          </div>
-        </div>
-        <div id="grantMsg" class="muted" style="margin-top:10px"></div>
-      </div>
       <div class="muted" style="margin-top:10px">Revenue this month = approved payments this calendar month. Expected monthly income = monthly plans × ₹49 + yearly plans × ₹499 ÷ 12.</div>
     </div>
 
@@ -98,7 +78,7 @@
         </div>
         <div class="muted" id="gymCount" style="margin-bottom:8px"></div>
         <div class="scroll"><table>
-          <thead><tr><th>No</th><th>Gym name</th><th>Owner email</th><th>Paid or unpaid</th><th>Plan</th><th>Paid until</th><th>Last seen</th></tr></thead>
+          <thead><tr><th>No</th><th>Gym name</th><th>Owner email</th><th>Paid or unpaid</th><th>Plan</th><th>Paid until</th><th>Last seen</th><th>Activate</th></tr></thead>
           <tbody id="gymRows"></tbody>
         </table></div>
       </div>
@@ -106,6 +86,16 @@
   </div>
 </div>
 
+<div id="actModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:50">
+  <div class="card" style="max-width:420px;width:100%;margin:0">
+    <h2 id="actTitle"></h2>
+    <p id="actText" class="muted"></p>
+    <label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:14px"><input id="actCheck" type="checkbox" style="margin-top:3px"> I checked this payment as Success in my Cashfree dashboard.</label>
+    <input id="actRef" placeholder="Cashfree payment ID (optional, for your record)" style="width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);font-size:14px;box-sizing:border-box">
+    <div class="row" style="margin-top:12px"><button id="actCancel" class="btn no" type="button">Cancel</button><button id="actOk" class="btn ok" type="button">Activate plan</button></div>
+    <div id="actMsg" class="muted" style="margin-top:8px"></div>
+  </div>
+</div>
 <script type="module">
   import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
   import {getAuth,signInWithPopup,GoogleAuthProvider,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
@@ -237,7 +227,12 @@
         <td>${planChip(r.plan)}</td>
         <td>${fmtDate(r.paidUntil)}</td>
         <td>${r.seen ? new Date(r.seen).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : "—"}</td>
-      </tr>`).join("") : `<tr><td colspan="7" class="muted">No gyms in this list yet.</td></tr>`;
+        <td style="white-space:nowrap">
+          <button class="btn ok" data-act="monthly" data-uid="${r.uid}" type="button">Monthly</button>
+          <button class="btn ok" data-act="yearly" data-uid="${r.uid}" type="button">Yearly</button>
+          <button class="btn no" data-act="remove" data-uid="${r.uid}" type="button">Remove</button>
+        </td>
+      </tr>`).join("") : `<tr><td colspan="8" class="muted">No gyms in this list yet.</td></tr>`;
   }
 
   // ---- pending payment approvals ----
@@ -277,65 +272,59 @@
     } catch (err) { $("pendingStatus").innerHTML = `<span class="err">Failed: ${esc(err.code || err.message)}</span>`; b.disabled = false; }
   });
 
-  // ---- grant or remove a plan using the gym code ----
-  let found = null;
-  const setGrantMsg = (msg, bad) => { $("grantMsg").innerHTML = bad ? `<span class="err">${esc(msg)}</span>` : esc(msg); };
-  const statusLine = (uid) => {
-    const r = rows.find(x => x.uid === uid);
-    if (!r) return "Not signed in yet";
-    return r.status === "paid" ? `Paid · ${r.plan === "yearly" ? "Yearly" : "Monthly"} until ${fmtDate(r.paidUntil)}` : (r.status === "trial" ? "Free trial" : "Free plan");
-  };
-  async function findGym() {
-    setGrantMsg(""); found = null; $("grantForm").classList.add("hidden");
-    const code = $("gymCode").value.trim().toUpperCase();
-    $("gymCode").value = code;
-    if (!/^[A-Z0-9]{6}$/.test(code)) { $("grantPreview").textContent = ""; setGrantMsg("Gym codes are 6 letters or numbers.", true); return; }
+
+  // ---- one-click activation from the Gyms table (confirmation + log) ----
+  let pendingAct = null;
+  $("gymRows").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-act]"); if (!b) return;
+    const r = rows.find(x => x.uid === b.dataset.uid); if (!r) return;
+    const act = b.dataset.act, today = ymd(new Date()), name = esc(r.gym || r.email);
+    pendingAct = { r, act };
+    if (act === "remove") {
+      $("actTitle").textContent = "Remove paid plan?";
+      $("actText").innerHTML = `This ends the paid plan for <b>${name}</b> (${esc(r.email)}). They go back to the Free plan limits. Use this after an approved refund.`;
+      $("actOk").textContent = "Remove plan";
+    } else {
+      const days = act === "yearly" ? 365 : 30;
+      const start = r.paidUntil && r.paidUntil >= today ? r.paidUntil : today;
+      const end = new Date(start + "T00:00:00"); end.setDate(end.getDate() + days);
+      $("actTitle").textContent = act === "yearly" ? "Activate yearly plan (₹499)?" : "Activate monthly plan (₹49)?";
+      $("actText").innerHTML = `For <b>${name}</b> (${esc(r.email)}). This adds ${days} days, active until <b>${fmtDate(ymd(end))}</b>. Only confirm after you see this payment as Success in your Cashfree dashboard.`;
+      $("actOk").textContent = "Activate plan";
+    }
+    $("actCheck").checked = false; $("actRef").value = ""; $("actMsg").textContent = ""; $("actOk").disabled = false;
+    $("actModal").classList.remove("hidden");
+  });
+  $("actCancel").addEventListener("click", () => { pendingAct = null; $("actModal").classList.add("hidden"); });
+  $("actOk").addEventListener("click", async () => {
+    if (!pendingAct) return;
+    if (!$("actCheck").checked) { $("actMsg").innerHTML = `<span class="err">Tick the box to confirm the payment first.</span>`; return; }
+    $("actOk").disabled = true;
+    const { r, act } = pendingAct, ref = $("actRef").value.trim().slice(0, 60);
+    const subRef = doc(db, "subscriptions", r.uid);
     try {
-      const g = await getDoc(doc(db, "gyms", code));
-      if (!g.exists()) { $("grantPreview").textContent = ""; setGrantMsg("No gym has this code.", true); return; }
-      const ownerUid = g.data().ownerUid;
-      const row = rows.find(x => x.uid === ownerUid);
-      found = { code, ownerUid, gymName: g.data().gymName || (row && row.gym) || "", email: (row && row.email) || "" };
-      $("grantPreview").innerHTML = `<div class="card" style="margin-top:0"><b style="color:var(--text)">${esc(found.gymName || "(no name yet)")}</b><br>${esc(found.email || "Owner has not signed in yet")}<br>${esc(statusLine(ownerUid))}</div>`;
-      $("grantForm").classList.remove("hidden");
-    } catch (err) { setGrantMsg("Could not look up the gym: " + (err.code || err.message), true); }
-  }
-  async function grantPlan(removeIt) {
-    setGrantMsg("");
-    if (!found) { setGrantMsg("Find the gym first.", true); return; }
-    const payRef = $("payRef").value.trim();
-    if (!removeIt && !/^[A-Za-z0-9_-]{4,60}$/.test(payRef)) { setGrantMsg("Enter the Cashfree payment ID first. It is needed for the record.", true); return; }
-    const plan = $("grantPlan").value === "yearly" ? "yearly" : "monthly";
-    const days = plan === "yearly" ? 365 : 30;
-    const subRef = doc(db, "subscriptions", found.ownerUid);
-    try {
-      let newUntil = "";
-      if (removeIt) {
-        const y = new Date(); y.setDate(y.getDate() - 1); newUntil = ymd(y);
-        await setDoc(subRef, { paidUntil: newUntil, lastPlan: "", lastRef: "removed by admin", updatedAt: Date.now() }, { merge: true });
+      const cur = await getDoc(subRef), prev = cur.exists() ? cur.data().paidUntil : null, today = ymd(new Date());
+      let plan = act, days = 0, paidUntil = "";
+      if (act === "remove") {
+        const y = new Date(); y.setDate(y.getDate() - 1);
+        paidUntil = ymd(y); plan = "removed";
+        await setDoc(subRef, { paidUntil, lastPlan: "", lastRef: "removed by admin", updatedAt: Date.now() }, { merge: true });
       } else {
-        const cur = await getDoc(subRef), prev = cur.exists() ? cur.data().paidUntil : null;
-        const today = ymd(new Date());
+        days = act === "yearly" ? 365 : 30;
         const base = prev && prev >= today ? new Date(prev + "T00:00:00") : new Date();
         base.setDate(base.getDate() + days);
-        newUntil = ymd(base);
-        await setDoc(subRef, { paidUntil: newUntil, lastPlan: plan, lastRef: payRef, updatedAt: Date.now() }, { merge: true });
+        paidUntil = ymd(base);
+        await setDoc(subRef, { paidUntil, lastPlan: act, lastRef: ref || "manual", updatedAt: Date.now() }, { merge: true });
       }
-      await addDoc(collection(db, "grants"), {
-        action: removeIt ? "remove" : "add", plan: removeIt ? "" : plan, gymCode: found.code,
-        ownerUid: found.ownerUid, gymName: found.gymName, paymentRef: removeIt ? "" : payRef,
-        paidUntil: newUntil, by: auth.currentUser ? auth.currentUser.email : "", at: Date.now()
-      });
-      setGrantMsg(removeIt ? `Paid plan removed for ${found.gymName || found.code}. Back on the Free plan.`
-        : `${plan === "yearly" ? "Yearly" : "Monthly"} plan added for ${found.gymName || found.code}. Active until ${fmtDate(newUntil)}.`);
-      found = null; $("gymCode").value = ""; $("payRef").value = ""; $("grantPreview").textContent = ""; $("grantForm").classList.add("hidden");
+      await addDoc(collection(db, "grants"), { uid: r.uid, email: r.email || "", gym: r.gym || "", plan, days, paidUntil, paymentId: ref, by: auth.currentUser.email, at: Date.now() });
+      pendingAct = null;
+      $("actModal").classList.add("hidden");
       load();
-    } catch (err) { setGrantMsg("Failed: " + (err.code || err.message), true); }
-  }
-  $("findBtn").addEventListener("click", findGym);
-  $("gymCode").addEventListener("keydown", (ev) => { if (ev.key === "Enter") findGym(); });
-  $("grantBtn").addEventListener("click", () => grantPlan(false));
-  $("removeBtn").addEventListener("click", () => grantPlan(true));
+    } catch (err) {
+      $("actMsg").innerHTML = `<span class="err">Failed: ${esc(err.code || err.message)}</span>`;
+      $("actOk").disabled = false;
+    }
+  });
 </script>
 </body>
 </html>
