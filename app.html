@@ -205,8 +205,27 @@
           <div style="font-size:14px;color:#374151;line-height:1.8"><b>Monthly plan:</b> refund available within 3 days of payment.<br><b>Yearly plan:</b> refund available within 7 days of payment.</div>
           <div style="font-size:14px;color:#6b7280;margin-top:10px">To ask for a refund, email <a href="mailto:${SUPPORT_EMAIL}" style="color:#3b5bdb">${SUPPORT_EMAIL}</a> with your gym name and payment ID. Approved refunds go back to your original payment method.</div>
         </div>`;
+      const extra = document.createElement("div");
+      extra.innerHTML = `
+        <div style="${card}">
+          <div style="font-size:16px;font-weight:700;margin-bottom:4px">Paid already? Send your payment details</div>
+          <div style="font-size:14px;color:#6b7280;margin-bottom:10px">Enter the payment ID from your Cashfree receipt. We'll check it and activate your plan.</div>
+          <select id="pdPlan" style="width:100%;padding:11px;border-radius:10px;border:1px solid #e5e7eb;font-size:14px;margin-bottom:8px"><option value="monthly">Monthly · ₹49</option><option value="yearly">Yearly · ₹499</option></select>
+          <input id="pdRef" maxlength="60" placeholder="Payment ID, e.g. order_12345" style="width:100%;padding:11px;border-radius:10px;border:1px solid #e5e7eb;font-size:14px;box-sizing:border-box" />
+          <button id="pdBtn" type="button" style="margin-top:10px;width:100%;padding:12px;border-radius:12px;border:0;background:#3b5bdb;color:#fff;font-weight:700;cursor:pointer">Send payment details</button>
+          <div id="pdMsg" style="font-size:14px;margin-top:8px;color:#6b7280"></div>
+        </div>
+        <div style="${card}">
+          <div style="font-size:16px;font-weight:700;margin-bottom:4px">Request a refund</div>
+          <div style="font-size:14px;color:#6b7280;margin-bottom:10px">Tell us why. Refunds are checked against the refund period above.</div>
+          <textarea id="rfReason" maxlength="500" rows="3" placeholder="Reason for refund (optional)" style="width:100%;padding:11px;border-radius:10px;border:1px solid #e5e7eb;font-size:14px;box-sizing:border-box;font-family:inherit"></textarea>
+          <button id="rfBtn" type="button" style="margin-top:10px;width:100%;padding:12px;border-radius:12px;border:1px solid #fecdd3;background:#fff;color:#be123c;font-weight:700;cursor:pointer">Request refund</button>
+          <div id="rfMsg" style="font-size:14px;margin-top:8px;color:#6b7280"></div>
+        </div>`;
+      p.appendChild(extra);
       document.body.appendChild(p);
       p.querySelector("#subBack").onclick = () => { location.hash = "#/"; };
+      wireSubForms(p);
       return p;
     }
     const pill = (text, bg, fg) => `<div style="font-size:12px;font-weight:700;color:${fg};background:${bg};border-radius:99px;display:inline-block;padding:4px 10px">${text}</div>`;
@@ -216,6 +235,41 @@
       else if (i.state === "trial") box.innerHTML = `${pill("Free trial","#eef2ff","#3b5bdb")}<div style="font-size:20px;font-weight:700;margin-top:8px">${days} day${days>1?"s":""} left</div><div style="color:#6b7280;font-size:14px">Full access to all features until the trial ends.</div>`;
       else box.innerHTML = `${pill("Free plan","#fef3c7","#92400e")}<div style="font-size:20px;font-weight:700;margin-top:8px">Up to ${i.limits.members} members and ${i.limits.plans} plans</div><div style="color:#6b7280;font-size:14px">Subscribe for unlimited members and plans.</div>`;
     }
+    function wireSubForms(p) {
+      let gymName = "";
+      (async () => {
+        try {
+          await import("./firebase-backend.js?v=15");
+          const g = await (await window.IronFirebase.request("GET", "/api/settings")).json();
+          gymName = (Array.isArray(g) && g[0] && g[0].gymName) || "";
+        } catch (e) {}
+      })();
+      const pdBtn = p.querySelector("#pdBtn"), pdMsg = p.querySelector("#pdMsg");
+      pdBtn.onclick = async () => {
+        const paymentRef = p.querySelector("#pdRef").value.trim(), plan = p.querySelector("#pdPlan").value;
+        if (!/^[A-Za-z0-9_-]{4,60}$/.test(paymentRef)) { pdMsg.style.color = "#be123c"; pdMsg.textContent = "Enter the payment ID from your Cashfree receipt (letters, numbers, - or _)."; return; }
+        pdBtn.disabled = true; pdMsg.style.color = "#6b7280"; pdMsg.textContent = "Sending…";
+        try {
+          await window.IronFirebase.request("POST", "/api/subscription/request", { plan, paymentRef, gymName });
+          pdMsg.style.color = "#15803d"; pdMsg.textContent = "Thanks! We'll check your payment and activate your plan, usually within 24 hours.";
+          p.querySelector("#pdRef").value = "";
+        } catch (e) { pdMsg.style.color = "#be123c"; pdMsg.textContent = e.message || "Could not send. Try again."; }
+        finally { pdBtn.disabled = false; }
+      };
+      const rfBtn = p.querySelector("#rfBtn"), rfMsg = p.querySelector("#rfMsg");
+      rfBtn.onclick = async () => {
+        if (!confirm("Send a refund request? We'll check it against the refund period.")) return;
+        const reason = p.querySelector("#rfReason").value.trim();
+        rfBtn.disabled = true; rfMsg.style.color = "#6b7280"; rfMsg.textContent = "Sending…";
+        try {
+          await window.IronFirebase.request("POST", "/api/subscription/refund", { reason, gymName });
+          rfMsg.style.color = "#15803d"; rfMsg.textContent = "Request sent. We'll reply by email.";
+          p.querySelector("#rfReason").value = "";
+        } catch (e) { rfMsg.style.color = "#be123c"; rfMsg.textContent = e.message || "Could not send. Try again."; }
+        finally { rfBtn.disabled = false; }
+      };
+    }
+
     async function fillSubStatus(p) {
       const box = p.querySelector("#subStatus");
       try {
