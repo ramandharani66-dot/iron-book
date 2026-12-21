@@ -6,39 +6,38 @@
   <title>IronBook Admin</title>
   <link rel="icon" type="image/png" href="./favicon.png" />
   <style>
-    :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--card:#ffffff;--indigo:#4f46e5;--violet:#7c3aed;--pink:#db2777;--emerald:#059669;--amber:#d97706;--rose:#e11d48;--cyan:#0891b2}
+    :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--indigo:#4f46e5;--violet:#7c3aed;--pink:#db2777;--rose:#e11d48}
     *{box-sizing:border-box}
     html,body{margin:0;min-height:100%}
     body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:linear-gradient(135deg,#eef2ff 0%,#fdf2f8 50%,#ecfeff 100%);background-attachment:fixed;-webkit-font-smoothing:antialiased}
-    .wrap{max-width:1180px;margin:0 auto;padding:28px 18px 60px}
+    .wrap{max-width:1180px;margin:0 auto;padding:26px 18px 60px}
     .hidden{display:none!important}
     .muted{color:var(--muted)} .small{font-size:13px}
     .err{color:var(--rose);font-size:14px}
     code{background:#f1f5f9;border-radius:6px;padding:1px 6px;font-size:12px}
 
-    /* header */
-    .top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px;animation:fadeDown .5s ease both}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px;animation:fadeDown .5s ease both}
     .brand{display:flex;align-items:center;gap:12px}
     .logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800;letter-spacing:.5px;background:linear-gradient(135deg,var(--indigo),var(--pink));box-shadow:0 10px 24px -8px rgba(79,70,229,.6)}
     .top h1{font-size:22px;margin:0;font-weight:800}
     .top .sub{font-size:13px;color:var(--muted);margin-top:2px}
     .actions{display:flex;gap:8px}
 
-    /* buttons */
     .pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink);transition:all .2s ease}
     .pill:hover{transform:translateY(-1px);box-shadow:0 6px 16px -8px rgba(15,23,42,.35)}
     .pill.danger{color:var(--rose);border-color:#fecdd3}
-    .pill.danger:hover{background:#fff1f2}
     .btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;font-size:14px;cursor:pointer;color:#fff;transition:transform .15s ease,box-shadow .2s ease,opacity .2s}
     .btn:hover{transform:translateY(-1px);box-shadow:0 10px 20px -10px rgba(15,23,42,.5)}
     .btn:disabled{opacity:.55;cursor:wait;transform:none;box-shadow:none}
-    .btn.approve{background:linear-gradient(135deg,#10b981,#059669)}
-    .btn.reject{background:#fff;color:var(--rose);border:1px solid #fecdd3}
+    .btn.ok{background:linear-gradient(135deg,#10b981,#059669)}
+    .btn.go{background:linear-gradient(135deg,var(--indigo),var(--violet))}
+    .btn.rm{background:linear-gradient(135deg,#fb7185,#e11d48)}
+    .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+    .btn.no{background:#fff;color:var(--rose);border:1px solid #fecdd3}
     .btn-google{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:13px 20px;font-weight:700;font-size:15px;cursor:pointer;transition:all .2s;box-shadow:0 6px 18px -10px rgba(15,23,42,.35)}
     .btn-google:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(15,23,42,.45)}
     .g-dot{width:18px;height:18px;border-radius:50%;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0)}
 
-    /* login */
     .login{display:grid;place-items:center;min-height:70vh;animation:fadeUp .6s ease both}
     .login-card{background:#fff;border-radius:24px;padding:34px 30px;text-align:center;max-width:380px;width:100%;box-shadow:0 30px 60px -30px rgba(79,70,229,.45);border:1px solid #eef2ff}
     .login-card .logo{margin:0 auto 14px;width:64px;height:64px;font-size:20px;border-radius:20px}
@@ -47,20 +46,21 @@
     .denied{background:#fff;border-radius:18px;padding:24px;border:1px solid #fecdd3;color:var(--rose);font-weight:600}
 
     /* tabs */
-    .tabs{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:20px;box-shadow:0 8px 20px -14px rgba(15,23,42,.4)}
-    .tab{border:0;background:transparent;padding:9px 20px;border-radius:999px;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;transition:all .25s ease}
+    .tabs{display:inline-flex;flex-wrap:wrap;gap:4px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:18px;box-shadow:0 8px 20px -14px rgba(15,23,42,.4)}
+    .tab{border:0;background:transparent;padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;transition:all .25s ease}
     .tab.on{background:linear-gradient(135deg,var(--indigo),var(--violet));color:#fff;box-shadow:0 8px 18px -8px rgba(79,70,229,.7)}
 
-    /* cards and stats */
-    .card{background:var(--card);border-radius:22px;padding:22px;border:1px solid #eef2f7;box-shadow:0 18px 40px -28px rgba(15,23,42,.35);margin-top:18px;animation:fadeUp .5s ease both}
+    .card{background:#fff;border-radius:22px;padding:22px;border:1px solid #eef2f7;box-shadow:0 18px 40px -28px rgba(15,23,42,.35);margin-top:16px;animation:fadeUp .45s ease both}
     .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap}
     .card-head h2{margin:0;font-size:17px}
-    .stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
-    .stat{position:relative;overflow:hidden;border-radius:20px;padding:18px;color:#fff;box-shadow:0 16px 32px -18px rgba(15,23,42,.55);animation:fadeUp .5s ease both;transition:transform .25s ease}
+
+    /* one row of stat cards */
+    .stats{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity}
+    .stat{position:relative;overflow:hidden;flex:0 0 190px;border-radius:20px;padding:18px;color:#fff;box-shadow:0 16px 32px -18px rgba(15,23,42,.55);animation:fadeUp .5s ease both;transition:transform .25s ease;scroll-snap-align:start}
     .stat:hover{transform:translateY(-3px)}
-    .stat .ico{font-size:22px;opacity:.95}
-    .stat .lbl{font-size:13px;opacity:.9;margin-top:6px}
-    .stat .val{font-size:28px;font-weight:800;margin-top:4px;letter-spacing:-.5px}
+    .stat .ico{font-size:22px}
+    .stat .lbl{font-size:13px;opacity:.92;margin-top:6px}
+    .stat .val{font-size:26px;font-weight:800;margin-top:4px;letter-spacing:-.5px;white-space:nowrap}
     .stat .note{font-size:12px;opacity:.85;margin-top:4px}
     .stat::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.15)}
     .c-indigo{background:linear-gradient(135deg,#6366f1,#4338ca)}
@@ -71,10 +71,22 @@
     .c-violet{background:linear-gradient(135deg,#a78bfa,#6d28d9)}
     .c-pink{background:linear-gradient(135deg,#f472b6,#be185d)}
 
-    /* pending */
-    .pend{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px;transition:box-shadow .2s}
-    .pend:hover{box-shadow:0 12px 24px -18px rgba(15,23,42,.5)}
-    .pend-actions{display:flex;gap:8px}
+    /* chart */
+    .seg{display:inline-flex;background:#f1f5f9;border-radius:999px;padding:4px}
+    .seg button{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-weight:700;font-size:13px;color:var(--muted);cursor:pointer;transition:all .2s}
+    .seg button.on{background:#fff;color:var(--ink);box-shadow:0 4px 12px -6px rgba(15,23,42,.4)}
+    .chart{width:100%;margin-top:6px}
+    .chart svg{width:100%;height:auto;display:block}
+    .chart .bar{transition:opacity .2s;cursor:default}
+    .chart .bar:hover{opacity:.8}
+    .chart .val{font-size:11px;font-weight:700;fill:#334155}
+    .chart .lbl{font-size:11px;fill:#64748b}
+    .total{font-size:22px;font-weight:800;margin-top:4px}
+
+    /* lists */
+    .item{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px;transition:box-shadow .2s,transform .2s}
+    .item:hover{box-shadow:0 12px 24px -18px rgba(15,23,42,.5);transform:translateY(-1px)}
+    .item-actions{display:flex;gap:8px;flex-wrap:wrap}
     .badge{display:inline-block;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;white-space:nowrap}
     .b-paid{background:#d1fae5;color:#047857}
     .b-trial{background:#e0e7ff;color:#4338ca}
@@ -82,61 +94,41 @@
     .b-monthly{background:#e0e7ff;color:#4338ca}
     .b-yearly{background:#ede9fe;color:#6d28d9}
     .b-none{background:#f1f5f9;color:var(--muted)}
+    .b-ok{background:#d1fae5;color:#047857}
+    .b-no{background:#fee2e2;color:#b91c1c}
+    .empty{text-align:center;color:var(--muted);padding:30px}
 
     /* gyms table */
     .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
     .f{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;color:var(--muted);cursor:pointer;transition:all .2s}
-    .f:hover{color:var(--ink)}
     .f.on{background:var(--ink);color:#fff;border-color:var(--ink)}
     .table-wrap{overflow-x:auto;border-radius:16px;border:1px solid var(--line)}
-    table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;min-width:960px}
-    thead th{position:sticky;top:0;background:#f8fafc;text-align:left;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line)}
+    table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;min-width:900px}
+    thead th{background:#f8fafc;text-align:left;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line)}
     tbody td{padding:13px 14px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
     tbody tr{transition:background .15s}
     tbody tr:hover{background:#f8fafc}
     tbody tr:last-child td{border-bottom:0}
-    .no{color:var(--muted);width:44px}
     .gym{display:flex;align-items:center;gap:10px;font-weight:700}
-    .avatar{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;background:linear-gradient(135deg,var(--cyan),var(--indigo));flex:none}
-    .acts{white-space:nowrap}
-    .act{border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;margin-right:6px;transition:all .2s ease;color:var(--ink)}
-    .act:hover{transform:translateY(-1px);box-shadow:0 8px 16px -10px rgba(15,23,42,.5)}
-    .act.mon{border-color:#c7d2fe;color:#4338ca}
-    .act.mon:hover{background:#eef2ff}
-    .act.yr{border-color:#ddd6fe;color:#6d28d9}
-    .act.yr:hover{background:#f5f3ff}
-    .act.rm{border-color:#fecdd3;color:var(--rose)}
-    .act.rm:hover{background:#fff1f2}
-    .act.on.mon{background:linear-gradient(135deg,var(--indigo),#6366f1);color:#fff;border-color:transparent;box-shadow:0 8px 18px -8px rgba(79,70,229,.8)}
-    .act.on.yr{background:linear-gradient(135deg,var(--violet),var(--pink));color:#fff;border-color:transparent;box-shadow:0 8px 18px -8px rgba(124,58,237,.8)}
-    .empty{text-align:center;color:var(--muted);padding:30px}
+    .avatar{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;background:linear-gradient(135deg,#22d3ee,var(--indigo));flex:none}
 
-    /* modal */
+    /* detail pop-up */
     .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;z-index:50;animation:fadeIn .2s ease both}
-    .modal-card{background:#fff;border-radius:24px;max-width:430px;width:100%;overflow:hidden;box-shadow:0 40px 80px -30px rgba(15,23,42,.6);animation:pop .3s cubic-bezier(.2,.9,.3,1.2) both}
+    .modal-card{background:#fff;border-radius:24px;max-width:460px;width:100%;overflow:hidden;box-shadow:0 40px 80px -30px rgba(15,23,42,.6);animation:pop .3s cubic-bezier(.2,.9,.3,1.2) both}
     .modal-bar{height:8px;background:linear-gradient(90deg,var(--indigo),var(--pink))}
     .modal-body{padding:22px}
-    .modal-body h2{margin:0 0 8px;font-size:20px}
-    .modal-body p{margin:0;color:var(--muted);line-height:1.55}
-    .check{display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px;cursor:pointer}
-    .check input{margin-top:3px;width:18px;height:18px;accent-color:var(--indigo)}
-    .input{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);font-size:14px;outline:none;transition:border .2s,box-shadow .2s}
-    .input:focus{border-color:var(--indigo);box-shadow:0 0 0 4px rgba(79,70,229,.15)}
-    .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
-    .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
-    .btn.go{background:linear-gradient(135deg,var(--indigo),var(--violet))}
-    .btn.go.yr{background:linear-gradient(135deg,var(--violet),var(--pink))}
-    .btn.go.rmgo{background:linear-gradient(135deg,#fb7185,#e11d48)}
+    .modal-body h2{margin:0 0 10px;font-size:20px}
+    .kv{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;font-size:14px;margin-bottom:6px}
+    .kv div:nth-child(odd){color:var(--muted)}
+    .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
     .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:0 20px 40px -18px rgba(15,23,42,.7);animation:toast .3s ease both;z-index:60}
 
-    /* motion */
-    .fade{animation:fadeUp .4s ease both}
     @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
     @keyframes fadeDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
     @keyframes fadeIn{from{opacity:0}to{opacity:1}}
     @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
     @keyframes toast{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
-    @media (max-width:640px){.top h1{font-size:19px}.wrap{padding:20px 12px 50px}.card{padding:16px}}
+    @media (max-width:640px){.top h1{font-size:19px}.wrap{padding:20px 12px 50px}.card{padding:16px}.stat{flex-basis:170px}}
   </style>
 </head>
 <body>
@@ -144,10 +136,7 @@
   <header class="top">
     <div class="brand">
       <div class="logo">IB</div>
-      <div>
-        <h1>IronBook Admin</h1>
-        <div id="who" class="sub"></div>
-      </div>
+      <div><h1>IronBook Admin</h1><div id="who" class="sub"></div></div>
     </div>
     <div id="toolbar" class="actions hidden">
       <button id="refresh" class="pill" type="button">Refresh</button>
@@ -159,32 +148,53 @@
     <div class="login-card">
       <div class="logo">IB</div>
       <h2>Welcome back</h2>
-      <p>Sign in with your admin Google account to see your gyms and payments.</p>
+      <p>Sign in with your admin Google account.</p>
       <button id="signin" class="btn-google" type="button"><span class="g-dot"></span>Sign in with Google</button>
       <div id="loginMsg" class="err" style="margin-top:14px"></div>
     </div>
   </section>
 
-  <section id="denied" class="hidden">
-    <div class="denied">This account is not an admin. Sign out and use your admin Google account.</div>
-  </section>
+  <section id="denied" class="hidden"><div class="denied">This account is not an admin. Sign out and use your admin Google account.</div></section>
 
   <main id="app" class="hidden">
     <nav class="tabs">
       <button class="tab on" data-view="overview" type="button">Overview</button>
+      <button class="tab" data-view="requests" type="button" id="tabReq">Requests</button>
+      <button class="tab" data-view="refunds" type="button" id="tabRef">Refunds</button>
       <button class="tab" data-view="gyms" type="button">Gyms</button>
     </nav>
 
-    <section id="view-overview" class="fade">
+    <section id="view-overview">
       <div id="stats" class="stats"></div>
       <div class="card">
-        <div class="card-head"><h2>Pending payments</h2><span id="pendingStatus" class="muted small"></span></div>
-        <div id="pending"></div>
+        <div class="card-head">
+          <div><h2 style="margin:0">Income</h2><div id="chartTotal" class="total"></div></div>
+          <div class="seg" id="periods">
+            <button data-p="daily" class="on" type="button">Daily</button>
+            <button data-p="weekly" type="button">Weekly</button>
+            <button data-p="monthly" type="button">Monthly</button>
+          </div>
+        </div>
+        <div id="chart" class="chart"></div>
+        <p class="muted small" style="margin:10px 0 0">Income counts plans you activated (monthly ₹49, yearly ₹499). Refunds are not subtracted here.</p>
       </div>
-      <p class="muted small" style="margin-top:14px">Revenue this month = approved payments this calendar month. Expected income = monthly plans × ₹49 + yearly plans × ₹499 ÷ 12.</p>
     </section>
 
-    <section id="view-gyms" class="fade hidden">
+    <section id="view-requests" class="hidden">
+      <div class="card">
+        <div class="card-head"><h2>Payment requests</h2><span class="muted small">Owners who sent their payment ID</span></div>
+        <div id="reqList"></div>
+      </div>
+    </section>
+
+    <section id="view-refunds" class="hidden">
+      <div class="card">
+        <div class="card-head"><h2>Refund requests</h2><span class="muted small">Refund windows: monthly 3 days, yearly 7 days</span></div>
+        <div id="refList"></div>
+      </div>
+    </section>
+
+    <section id="view-gyms" class="hidden">
       <div class="card">
         <div class="card-head"><h2>Gyms</h2><span id="gymCount" class="muted small"></span></div>
         <div class="filters" id="filters">
@@ -196,7 +206,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>No</th><th>Gym</th><th>Owner email</th><th>Status</th><th>Current plan</th><th>Paid until</th><th>Last seen</th><th>Activate</th></tr></thead>
+            <thead><tr><th>No</th><th>Gym</th><th>Owner email</th><th>Status</th><th>Current plan</th><th>Paid until</th><th>Last seen</th><th></th></tr></thead>
             <tbody id="gymRows"></tbody>
           </table>
         </div>
@@ -205,19 +215,13 @@
   </main>
 </div>
 
-<div id="actModal" class="modal hidden">
+<div id="detail" class="modal hidden">
   <div class="modal-card">
     <div class="modal-bar"></div>
     <div class="modal-body">
-      <h2 id="actTitle"></h2>
-      <p id="actText"></p>
-      <label class="check"><input id="actCheck" type="checkbox"> <span>I checked this payment as <b>Success</b> in my Cashfree dashboard.</span></label>
-      <input id="actRef" class="input" placeholder="Cashfree payment ID (optional, for your record)" maxlength="60" />
-      <div id="actMsg" class="err" style="margin-top:10px"></div>
-      <div class="modal-actions">
-        <button id="actCancel" class="btn ghost" type="button">Cancel</button>
-        <button id="actOk" class="btn go" type="button">Activate plan</button>
-      </div>
+      <h2 id="dTitle"></h2>
+      <div id="dBody"></div>
+      <div id="dActions" class="modal-actions"></div>
     </div>
   </div>
 </div>
@@ -225,7 +229,7 @@
 <script type="module">
   import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
   import {getAuth,signInWithPopup,GoogleAuthProvider,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-  import {getFirestore,collection,query,where,getDocs,doc,getDoc,setDoc,updateDoc,addDoc} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+  import {getFirestore,collection,getDocs,doc,getDoc,setDoc,updateDoc,addDoc} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
   const ADMIN_EMAIL = 'ramandharani66@gmail.com';
   const LAUNCH = Date.parse("2026-12-07T00:00:00+05:30");
@@ -239,14 +243,12 @@
   const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
   const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const fmtDate = (s) => { if (!s) return "—"; const [y,m,d] = s.split("-").map(Number); return `${d} ${MON[m-1]} ${y}`; };
-  const seenText = (t) => t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : "—";
+  const fmtTime = (t) => t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : "—";
 
-  let owners = [], subs = {}, reqs = [], rows = [], filter = "all", pendingAct = null;
+  let owners = [], subs = {}, reqs = [], refunds = [], grants = [], rows = [];
+  let filter = "all", period = "daily";
 
-  function toast(msg) {
-    const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
-    document.body.appendChild(t); setTimeout(() => t.remove(), 3200);
-  }
+  function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
   function show(which) {
     $("login").classList.toggle("hidden", which !== "login");
     $("denied").classList.toggle("hidden", which !== "denied");
@@ -258,27 +260,22 @@
   setPersistence(auth, browserLocalPersistence).catch(() => {});
   $("signin").addEventListener("click", async () => {
     $("loginMsg").textContent = "";
-    try {
-      await setPersistence(auth, browserLocalPersistence);
-      await signInWithPopup(auth, new GoogleAuthProvider());
-    } catch (e) { $("loginMsg").textContent = "Sign-in failed: " + (e.code || e.message); }
+    try { await setPersistence(auth, browserLocalPersistence); await signInWithPopup(auth, new GoogleAuthProvider()); }
+    catch (e) { $("loginMsg").textContent = "Sign-in failed: " + (e.code || e.message); }
   });
   $("logout").addEventListener("click", () => signOut(auth));
   $("refresh").addEventListener("click", () => { load(); toast("Refreshed"); });
-
   onAuthStateChanged(auth, async (u) => {
     if (!u) { show("login"); return; }
     if (u.email !== ADMIN_EMAIL) { show("denied"); await signOut(auth); return; }
     $("who").textContent = "Signed in as " + u.email;
-    show("app");
-    load();
+    show("app"); load();
   });
 
-  // ---- tabs and filters ----
+  // ---- tabs, filters, chart period ----
   document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
-    $("view-overview").classList.toggle("hidden", t.dataset.view !== "overview");
-    $("view-gyms").classList.toggle("hidden", t.dataset.view !== "gyms");
+    ["overview","requests","refunds","gyms"].forEach(v => $("view-" + v).classList.toggle("hidden", v !== t.dataset.view));
   }));
   $("filters").addEventListener("click", (e) => {
     const b = e.target.closest(".f"); if (!b) return;
@@ -286,28 +283,34 @@
     document.querySelectorAll(".f").forEach(x => x.classList.toggle("on", x === b));
     renderGyms();
   });
+  $("periods").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-p]"); if (!b) return;
+    period = b.dataset.p;
+    document.querySelectorAll("#periods button").forEach(x => x.classList.toggle("on", x === b));
+    renderChart();
+  });
 
-  // ---- load all data ----
+  // ---- load everything ----
   async function load() {
     try {
-      const [oi, si, ri] = await Promise.all([
-        getDocs(collection(db, "ownersIndex")),
-        getDocs(collection(db, "subscriptions")),
-        getDocs(collection(db, "subRequests"))
+      const [oi, si, ri, rf, gi] = await Promise.all([
+        getDocs(collection(db, "ownersIndex")), getDocs(collection(db, "subscriptions")),
+        getDocs(collection(db, "subRequests")), getDocs(collection(db, "refundRequests")),
+        getDocs(collection(db, "grants"))
       ]);
       owners = oi.docs.map(d => ({ uid: d.id, ...d.data() }));
       subs = {}; si.docs.forEach(d => { subs[d.id] = d.data(); });
       reqs = ri.docs.map(d => ({ id: d.id, ...d.data() }));
+      refunds = rf.docs.map(d => ({ id: d.id, ...d.data() }));
+      grants = gi.docs.map(d => ({ id: d.id, ...d.data() }));
       rows = owners.map(rowFor);
-      renderOverview(); renderGyms(); renderPending();
-    } catch (e) {
-      $("stats").innerHTML = `<div class="card err">Could not load: ${esc(e.code || e.message)}</div>`;
-    }
+      renderAll();
+    } catch (e) { $("stats").innerHTML = `<div class="card err">Could not load: ${esc(e.code || e.message)}</div>`; }
   }
+  function renderAll() { renderOverview(); renderChart(); renderRequests(); renderRefunds(); renderGyms(); }
 
   function rowFor(o) {
-    const s = subs[o.uid] || {};
-    const today = ymd(new Date());
+    const s = subs[o.uid] || {}, today = ymd(new Date());
     const paid = !!(s.paidUntil && s.paidUntil >= today);
     const start = Math.max(o.createdAt || 0, LAUNCH);
     const trialEnd = s.trialEnds ? Date.parse(s.trialEnds) : start + TRIAL_DAYS * DAY;
@@ -316,47 +319,202 @@
     const seen = o.lastSeen || 0;
     return { uid: o.uid, gym: o.gymName || "", email: o.email || "", status, plan, paidUntil: paid ? s.paidUntil : "", seen, active: seen > 0 && (Date.now() - seen) <= 30 * DAY };
   }
+  function lastActivation(uid) {
+    return grants.filter(g => g.uid === uid && (g.plan === "monthly" || g.plan === "yearly")).sort((a, b) => (b.at || 0) - (a.at || 0))[0] || null;
+  }
 
-  // ---- overview ----
+  // ---- overview: one row of stat cards ----
   function renderOverview() {
-    const total = rows.length, active = rows.filter(r => r.active).length;
-    const paid = rows.filter(r => r.status === "paid").length;
+    const active = rows.filter(r => r.active).length, paid = rows.filter(r => r.status === "paid").length;
     const monthly = rows.filter(r => r.status === "paid" && r.plan === "monthly").length;
     const yearly = rows.filter(r => r.status === "paid" && r.plan === "yearly").length;
-    const trial = rows.filter(r => r.status === "trial").length;
-    const free = rows.filter(r => r.status === "free").length;
+    const trial = rows.filter(r => r.status === "trial").length, free = rows.filter(r => r.status === "free").length;
     const now = new Date(), mStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const revenue = reqs.filter(r => r.status === "approved" && (r.approvedAt || ms(r.createdAt)) >= mStart).reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    const revenue = incomeEvents().filter(e => e.t >= mStart).reduce((s, e) => s + e.amt, 0);
     const expected = monthly * PRICE_M + yearly * PRICE_Y / 12;
     const cards = [
-      { c: "indigo", icon: "👥", label: "Gym owners", val: total, note: "everyone who has signed in" },
-      { c: "cyan", icon: "⚡", label: "Active users", val: active, note: "signed in within 30 days" },
+      { c: "indigo", icon: "👥", label: "Gym owners", val: rows.length, note: "everyone who signed in" },
+      { c: "cyan", icon: "⚡", label: "Active users", val: active, note: "within 30 days" },
       { c: "emerald", icon: "✅", label: "Paid users", val: paid, note: `${monthly} monthly · ${yearly} yearly` },
       { c: "amber", icon: "🎁", label: "Trial users", val: trial, note: "14 days full access" },
       { c: "rose", icon: "🆓", label: "Free plan", val: free, note: "trial ended, not paid" },
-      { c: "violet", icon: "💰", label: "Revenue this month", val: inr(revenue), note: "approved payments" },
+      { c: "violet", icon: "💰", label: "Revenue this month", val: inr(revenue), note: "from activated plans" },
       { c: "pink", icon: "📈", label: "Expected income", val: inr(expected), note: "per month, from paid plans" }
     ];
     $("stats").innerHTML = cards.map((x, i) => `
       <div class="stat c-${x.c}" style="animation-delay:${i * 60}ms">
-        <div class="ico">${x.icon}</div>
-        <div class="lbl">${x.label}</div>
-        <div class="val">${x.val}</div>
-        <div class="note">${x.note}</div>
+        <div class="ico">${x.icon}</div><div class="lbl">${x.label}</div>
+        <div class="val">${x.val}</div><div class="note">${x.note}</div>
       </div>`).join("");
   }
 
+  // ---- income chart ----
+  function incomeEvents() {
+    return grants.filter(g => g.plan === "monthly" || g.plan === "yearly")
+      .map(g => ({ t: g.at || 0, amt: g.plan === "yearly" ? PRICE_Y : PRICE_M }));
+  }
+  function renderChart() {
+    const now = new Date(), ev = incomeEvents(), buckets = [];
+    if (period === "daily") {
+      for (let i = 13; i >= 0; i--) { const s = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); buckets.push({ s: s.getTime(), e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1).getTime(), l: `${s.getDate()} ${MON[s.getMonth()]}` }); }
+    } else if (period === "weekly") {
+      const dow = (now.getDay() + 6) % 7, mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+      for (let i = 7; i >= 0; i--) { const s = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7 * i); buckets.push({ s: s.getTime(), e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7).getTime(), l: `${s.getDate()} ${MON[s.getMonth()]}` }); }
+    } else {
+      for (let i = 5; i >= 0; i--) { const s = new Date(now.getFullYear(), now.getMonth() - i, 1); buckets.push({ s: s.getTime(), e: new Date(s.getFullYear(), s.getMonth() + 1, 1).getTime(), l: `${MON[s.getMonth()]} ${String(s.getFullYear()).slice(2)}` }); }
+    }
+    const vals = buckets.map(b => ev.filter(x => x.t >= b.s && x.t < b.e).reduce((a, x) => a + x.amt, 0));
+    const max = Math.max(1, ...vals), total = vals.reduce((a, b) => a + b, 0);
+    const W = 640, H = 230, pad = 24, bw = (W - pad * 2) / buckets.length;
+    let svg = "";
+    buckets.forEach((b, i) => {
+      const h = (vals[i] / max) * (H - 60), x = pad + i * bw + bw * 0.16, w = bw * 0.68, y = H - 28 - h;
+      svg += `<rect class="bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, vals[i] ? 3 : 0).toFixed(1)}" rx="7" fill="url(#gr)"><title>${b.l}: ${inr(vals[i])}</title></rect>`;
+      if (vals[i]) svg += `<text class="val" x="${(x + w / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${inr(vals[i])}</text>`;
+      svg += `<text class="lbl" x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${b.l}</text>`;
+    });
+    $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Income chart"><defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs>${svg}</svg>`;
+    $("chartTotal").textContent = `${inr(total)} ${period === "daily" ? "in the last 14 days" : period === "weekly" ? "in the last 8 weeks" : "in the last 6 months"}`;
+  }
+
+  // ---- payment requests ----
+  function planBadge(p) { return p === "yearly" ? `<span class="badge b-yearly">Yearly · ₹499</span>` : `<span class="badge b-monthly">Monthly · ₹49</span>`; }
+  function renderRequests() {
+    const pend = reqs.filter(r => r.status === "pending").sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
+    $("tabReq").textContent = pend.length ? `Requests (${pend.length})` : "Requests";
+    $("reqList").innerHTML = pend.length ? pend.map(r => `
+      <div class="item">
+        <div>
+          <div style="font-weight:800">${esc(r.gymName || "Gym")} ${planBadge(r.plan === "yearly" ? "yearly" : "monthly")}</div>
+          <div class="muted small">${esc(r.email || "")}</div>
+          <div class="muted small">Payment ID: <code>${esc(r.paymentRef || "")}</code> · sent ${fmtTime(ms(r.createdAt))}</div>
+        </div>
+        <div class="item-actions">
+          <button class="btn ghost" data-details="${r.id}" type="button">Details</button>
+          <button class="btn ok" data-accept="${r.id}" type="button">Accept</button>
+          <button class="btn no" data-reject="${r.id}" type="button">Reject</button>
+        </div>
+      </div>`).join("") : `<div class="empty">No payment requests right now 🎉</div>`;
+  }
+  $("reqList").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.details) return openRequestDetail(b.dataset.details);
+    if (b.dataset.accept) return acceptRequest(b.dataset.accept);
+    if (b.dataset.reject) return setRequestStatus(b.dataset.reject, "rejected");
+  });
+
+  function openRequestDetail(id) {
+    const r = reqs.find(x => x.id === id); if (!r) return;
+    $("dTitle").textContent = "Payment request";
+    $("dBody").innerHTML = `<div class="kv">
+      <div>Gym name</div><div>${esc(r.gymName || "—")}</div>
+      <div>Owner email</div><div>${esc(r.email || "—")}</div>
+      <div>Plan</div><div>${r.plan === "yearly" ? "Yearly · ₹499" : "Monthly · ₹49"}</div>
+      <div>Payment ID</div><div><code>${esc(r.paymentRef || "")}</code></div>
+      <div>Sent</div><div>${fmtTime(ms(r.createdAt))}</div>
+      <div>Status</div><div>${esc(r.status)}</div></div>
+      <p class="muted small" style="margin:12px 0 0">Check this payment as Success in your Cashfree dashboard before accepting.</p>`;
+    $("dActions").innerHTML = `<button class="btn ghost" data-close="1" type="button">Close</button>
+      <button class="btn no" data-do="reject" data-id="${r.id}" type="button">Reject</button>
+      <button class="btn ok" data-do="accept" data-id="${r.id}" type="button">Accept plan</button>`;
+    $("detail").classList.remove("hidden");
+  }
+
+  async function acceptRequest(id) {
+    const r = reqs.find(x => x.id === id); if (!r) return;
+    const plan = r.plan === "yearly" ? "yearly" : "monthly", days = plan === "yearly" ? 365 : 30;
+    if (!confirm(`Accept the ${plan} plan for ${r.gymName || r.email}?\n\nMake sure payment ${r.paymentRef} is Success in Cashfree.`)) return;
+    try {
+      const subRef = doc(db, "subscriptions", r.ownerUid);
+      const cur = await getDoc(subRef), prev = cur.exists() ? cur.data().paidUntil : null, today = ymd(new Date());
+      const base = prev && prev >= today ? new Date(prev + "T00:00:00") : new Date();
+      base.setDate(base.getDate() + days);
+      const paidUntil = ymd(base);
+      await setDoc(subRef, { paidUntil, lastPlan: plan, lastRef: r.paymentRef || "", updatedAt: Date.now() }, { merge: true });
+      await updateDoc(doc(db, "subRequests", id), { status: "approved", approvedAt: Date.now() });
+      await addDoc(collection(db, "grants"), { uid: r.ownerUid, email: r.email || "", gym: r.gymName || "", plan, days, paidUntil, paymentId: r.paymentRef || "", by: auth.currentUser.email, at: Date.now() });
+      $("detail").classList.add("hidden");
+      toast(`${plan === "yearly" ? "Yearly" : "Monthly"} plan activated`);
+      load();
+    } catch (err) { toast("Failed: " + (err.code || err.message)); }
+  }
+  async function setRequestStatus(id, status) {
+    try { await updateDoc(doc(db, "subRequests", id), { status }); $("detail").classList.add("hidden"); toast("Request " + status); load(); }
+    catch (err) { toast("Failed: " + (err.code || err.message)); }
+  }
+
+  // ---- refund requests ----
+  function renderRefunds() {
+    const pend = refunds.filter(r => r.status === "pending").sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
+    $("tabRef").textContent = pend.length ? `Refunds (${pend.length})` : "Refunds";
+    $("refList").innerHTML = pend.length ? pend.map(q => {
+      const last = lastActivation(q.ownerUid);
+      let win = `<span class="badge b-none">No payment found</span>`;
+      if (last) {
+        const days = Math.floor((Date.now() - (last.at || 0)) / DAY), limit = last.plan === "yearly" ? 7 : 3;
+        win = days <= limit
+          ? `<span class="badge b-ok">Within ${limit}-day window (${days} days ago)</span>`
+          : `<span class="badge b-no">Outside ${limit}-day window (${days} days ago)</span>`;
+      }
+      return `<div class="item">
+        <div>
+          <div style="font-weight:800">${esc(q.gymName || "Gym")}</div>
+          <div class="muted small">${esc(q.email || "")}</div>
+          <div class="small" style="margin-top:4px">${last ? planBadge(last.plan) : ""} ${win}</div>
+          <div class="small" style="margin-top:6px">Reason: ${esc(q.reason || "—")}</div>
+        </div>
+        <div class="item-actions">
+          <button class="btn ghost" data-rdetails="${q.id}" type="button">Details</button>
+          <button class="btn rm" data-rapprove="${q.id}" type="button">Approve refund</button>
+          <button class="btn no" data-rreject="${q.id}" type="button">Reject</button>
+        </div>
+      </div>`;
+    }).join("") : `<div class="empty">No refund requests right now.</div>`;
+  }
+  $("refList").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.rdetails) return openRefundDetail(b.dataset.rdetails);
+    if (b.dataset.rapprove) return approveRefund(b.dataset.rapprove);
+    if (b.dataset.rreject) return setRefundStatus(b.dataset.rreject, "rejected");
+  });
+  function openRefundDetail(id) {
+    const q = refunds.find(x => x.id === id); if (!q) return;
+    const last = lastActivation(q.ownerUid);
+    $("dTitle").textContent = "Refund request";
+    $("dBody").innerHTML = `<div class="kv">
+      <div>Gym name</div><div>${esc(q.gymName || "—")}</div>
+      <div>Owner email</div><div>${esc(q.email || "—")}</div>
+      <div>Last activation</div><div>${last ? `${last.plan} · ${fmtTime(last.at)}` : "—"}</div>
+      <div>Payment ID</div><div><code>${esc(last ? last.paymentId || "—" : "—")}</code></div>
+      <div>Reason</div><div>${esc(q.reason || "—")}</div>
+      <div>Sent</div><div>${fmtTime(ms(q.createdAt))}</div></div>
+      <p class="muted small" style="margin:12px 0 0">Refund the money in Cashfree first. Approving here ends the paid plan.</p>`;
+    $("dActions").innerHTML = `<button class="btn ghost" data-close="1" type="button">Close</button>
+      <button class="btn no" data-rdo="reject" data-id="${q.id}" type="button">Reject</button>
+      <button class="btn rm" data-rdo="approve" data-id="${q.id}" type="button">Approve refund</button>`;
+    $("detail").classList.remove("hidden");
+  }
+  async function approveRefund(id) {
+    const q = refunds.find(x => x.id === id); if (!q) return;
+    if (!confirm(`Approve the refund for ${q.gymName || q.email}?\n\nThis ends their paid plan. Refund the money in Cashfree first.`)) return;
+    try {
+      const y = new Date(); y.setDate(y.getDate() - 1); const paidUntil = ymd(y);
+      await setDoc(doc(db, "subscriptions", q.ownerUid), { paidUntil, lastPlan: "", lastRef: "refunded", updatedAt: Date.now() }, { merge: true });
+      await updateDoc(doc(db, "refundRequests", id), { status: "approved", decidedAt: Date.now() });
+      await addDoc(collection(db, "grants"), { uid: q.ownerUid, email: q.email || "", gym: q.gymName || "", plan: "refunded", days: 0, paidUntil, paymentId: "refund", by: auth.currentUser.email, at: Date.now() });
+      $("detail").classList.add("hidden");
+      toast("Refund approved, plan ended");
+      load();
+    } catch (err) { toast("Failed: " + (err.code || err.message)); }
+  }
+  async function setRefundStatus(id, status) {
+    try { await updateDoc(doc(db, "refundRequests", id), { status, decidedAt: Date.now() }); $("detail").classList.add("hidden"); toast("Refund " + status); load(); }
+    catch (err) { toast("Failed: " + (err.code || err.message)); }
+  }
+
   // ---- gyms table ----
-  function statusBadge(s) {
-    return s === "paid" ? `<span class="badge b-paid">Paid</span>`
-      : s === "trial" ? `<span class="badge b-trial">Trial</span>`
-      : `<span class="badge b-free">Free</span>`;
-  }
-  function planBadge(p) {
-    return p === "yearly" ? `<span class="badge b-yearly">Yearly · ₹499</span>`
-      : p === "monthly" ? `<span class="badge b-monthly">Monthly · ₹49</span>`
-      : `<span class="badge b-none">No paid plan</span>`;
-  }
+  function statusBadge(s) { return s === "paid" ? `<span class="badge b-paid">Paid</span>` : s === "trial" ? `<span class="badge b-trial">Trial</span>` : `<span class="badge b-free">Free</span>`; }
+  function currentPlan(p) { return p === "yearly" ? `<span class="badge b-yearly">Yearly · ₹499</span>` : p === "monthly" ? `<span class="badge b-monthly">Monthly · ₹49</span>` : `<span class="badge b-none">No paid plan</span>`; }
   function renderGyms() {
     let list = rows.slice().sort((a, b) => b.seen - a.seen);
     if (filter === "paid") list = list.filter(r => r.status === "paid");
@@ -365,119 +523,46 @@
     if (filter === "yearly") list = list.filter(r => r.status === "paid" && r.plan === "yearly");
     $("gymCount").textContent = `${list.length} gym${list.length === 1 ? "" : "s"}`;
     $("gymRows").innerHTML = list.length ? list.map((r, i) => {
-      const isMon = r.status === "paid" && r.plan === "monthly";
-      const isYr = r.status === "paid" && r.plan === "yearly";
       const name = r.gym || "(no name yet)";
-      return `
-      <tr>
-        <td class="no">${i + 1}</td>
+      return `<tr>
+        <td class="muted">${i + 1}</td>
         <td><div class="gym"><span class="avatar">${esc(name.charAt(0).toUpperCase())}</span>${esc(name)}</div></td>
         <td class="muted">${esc(r.email)}</td>
         <td>${statusBadge(r.status)}</td>
-        <td>${planBadge(r.plan)}</td>
+        <td>${currentPlan(r.plan)}</td>
         <td>${fmtDate(r.paidUntil)}</td>
-        <td class="muted">${seenText(r.seen)}</td>
-        <td class="acts">
-          <button class="act mon ${isMon ? "on" : ""}" data-act="monthly" data-uid="${r.uid}" type="button">${isMon ? "✓ " : ""}Monthly</button>
-          <button class="act yr ${isYr ? "on" : ""}" data-act="yearly" data-uid="${r.uid}" type="button">${isYr ? "✓ " : ""}Yearly</button>
-          <button class="act rm" data-act="remove" data-uid="${r.uid}" type="button">Remove</button>
-        </td>
+        <td class="muted">${fmtTime(r.seen)}</td>
+        <td><button class="btn ghost" data-gym="${r.uid}" type="button">Details</button></td>
       </tr>`;
     }).join("") : `<tr><td colspan="8" class="empty">No gyms in this list yet.</td></tr>`;
   }
-
-  // ---- pending payment requests (approve / reject) ----
-  function renderPending() {
-    const pend = reqs.filter(r => r.status === "pending").sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
-    $("pendingStatus").textContent = pend.length ? `${pend.length} waiting` : "";
-    $("pending").innerHTML = pend.length ? pend.map(r => {
-      const plan = r.plan === "yearly" ? "yearly" : "monthly", days = plan === "yearly" ? 365 : 30;
-      const ref = r.paymentRef || r.utr || "";
-      return `<div class="pend">
-        <div>
-          <div><b>${esc(r.gymName || "Gym")}</b> ${planBadge(plan)}</div>
-          <div class="muted small">${esc(r.email || "")}</div>
-          <div class="muted small">Payment ID: <code>${esc(ref)}</code></div>
-        </div>
-        <div class="pend-actions">
-          <button class="btn approve" data-approve="${r.id}" data-owner="${r.ownerUid}" data-ref="${esc(ref)}" data-plan="${plan}" data-days="${days}" type="button">Approve (+${days} days)</button>
-          <button class="btn reject" data-reject="${r.id}" type="button">Reject</button>
-        </div></div>`;
-    }).join("") : `<div class="empty">No pending payments. 🎉</div>`;
-  }
-  $("pending").addEventListener("click", async (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    b.disabled = true;
-    try {
-      if (b.dataset.approve) {
-        const subRef = doc(db, "subscriptions", b.dataset.owner);
-        const cur = await getDoc(subRef), prev = cur.exists() ? cur.data().paidUntil : null, today = ymd(new Date());
-        const base = prev && prev >= today ? new Date(prev + "T00:00:00") : new Date();
-        base.setDate(base.getDate() + Number(b.dataset.days));
-        await setDoc(subRef, { paidUntil: ymd(base), lastRef: b.dataset.ref, lastPlan: b.dataset.plan, updatedAt: Date.now() }, { merge: true });
-        await updateDoc(doc(db, "subRequests", b.dataset.approve), { status: "approved", approvedAt: Date.now() });
-        toast("Payment approved");
-      } else if (b.dataset.reject) {
-        await updateDoc(doc(db, "subRequests", b.dataset.reject), { status: "rejected" });
-        toast("Request rejected");
-      }
-      load();
-    } catch (err) { toast("Failed: " + (err.code || err.message)); b.disabled = false; }
-  });
-
-  // ---- one-click activation from the Gyms table (confirmation + log) ----
   $("gymRows").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-act]"); if (!b) return;
-    const r = rows.find(x => x.uid === b.dataset.uid); if (!r) return;
-    const act = b.dataset.act, today = ymd(new Date()), name = esc(r.gym || r.email);
-    pendingAct = { r, act };
-    if (act === "remove") {
-      $("actTitle").textContent = "Remove paid plan?";
-      $("actText").innerHTML = `This ends the paid plan for <b>${name}</b> (${esc(r.email)}). They go back to the Free plan limits. Use this after an approved refund.`;
-      $("actOk").textContent = "Remove plan"; $("actOk").className = "btn go rmgo";
-    } else {
-      const days = act === "yearly" ? 365 : 30;
-      const start = r.paidUntil && r.paidUntil >= today ? r.paidUntil : today;
-      const end = new Date(start + "T00:00:00"); end.setDate(end.getDate() + days);
-      $("actTitle").textContent = act === "yearly" ? "Activate yearly plan (₹499)?" : "Activate monthly plan (₹49)?";
-      $("actText").innerHTML = `For <b>${name}</b> (${esc(r.email)}). This adds ${days} days, active until <b>${fmtDate(ymd(end))}</b>. Only confirm after you see this payment as Success in your Cashfree dashboard.`;
-      $("actOk").textContent = "Activate plan"; $("actOk").className = "btn go" + (act === "yearly" ? " yr" : "");
-    }
-    $("actCheck").checked = false; $("actRef").value = ""; $("actMsg").textContent = ""; $("actOk").disabled = false;
-    $("actModal").classList.remove("hidden");
+    const b = e.target.closest("button[data-gym]"); if (!b) return;
+    const r = rows.find(x => x.uid === b.dataset.gym); if (!r) return;
+    const logs = grants.filter(g => g.uid === r.uid).sort((a, b2) => (b2.at || 0) - (a.at || 0)).slice(0, 5);
+    $("dTitle").textContent = r.gym || "Gym details";
+    $("dBody").innerHTML = `<div class="kv">
+      <div>Owner email</div><div>${esc(r.email)}</div>
+      <div>Status</div><div>${statusBadge(r.status)}</div>
+      <div>Current plan</div><div>${currentPlan(r.plan)}</div>
+      <div>Paid until</div><div>${fmtDate(r.paidUntil)}</div>
+      <div>Last seen</div><div>${fmtTime(r.seen)}</div></div>
+      <h3 style="margin:16px 0 6px;font-size:14px">Recent plan changes</h3>
+      ${logs.length ? logs.map(g => `<div class="small" style="padding:6px 0;border-top:1px solid #f1f5f9">${esc(g.plan)} · ${fmtTime(g.at)} · <code>${esc(g.paymentId || "")}</code></div>`).join("") : `<div class="muted small">No plan changes yet.</div>`}`;
+    $("dActions").innerHTML = `<button class="btn ghost" data-close="1" type="button">Close</button>`;
+    $("detail").classList.remove("hidden");
   });
-  $("actCancel").addEventListener("click", () => { pendingAct = null; $("actModal").classList.add("hidden"); });
-  $("actModal").addEventListener("click", (e) => { if (e.target.id === "actModal") { pendingAct = null; $("actModal").classList.add("hidden"); } });
-  $("actOk").addEventListener("click", async () => {
-    if (!pendingAct) return;
-    if (!$("actCheck").checked) { $("actMsg").textContent = "Tick the box to confirm the payment first."; return; }
-    $("actOk").disabled = true;
-    const { r, act } = pendingAct, ref = $("actRef").value.trim().slice(0, 60);
-    const subRef = doc(db, "subscriptions", r.uid);
-    try {
-      const cur = await getDoc(subRef), prev = cur.exists() ? cur.data().paidUntil : null, today = ymd(new Date());
-      let plan = act, days = 0, paidUntil = "";
-      if (act === "remove") {
-        const y = new Date(); y.setDate(y.getDate() - 1);
-        paidUntil = ymd(y); plan = "removed";
-        await setDoc(subRef, { paidUntil, lastPlan: "", lastRef: "removed by admin", updatedAt: Date.now() }, { merge: true });
-      } else {
-        days = act === "yearly" ? 365 : 30;
-        const base = prev && prev >= today ? new Date(prev + "T00:00:00") : new Date();
-        base.setDate(base.getDate() + days);
-        paidUntil = ymd(base);
-        await setDoc(subRef, { paidUntil, lastPlan: act, lastRef: ref || "manual", updatedAt: Date.now() }, { merge: true });
-      }
-      await addDoc(collection(db, "grants"), { uid: r.uid, email: r.email || "", gym: r.gym || "", plan, days, paidUntil, paymentId: ref, by: auth.currentUser.email, at: Date.now() });
-      pendingAct = null;
-      $("actModal").classList.add("hidden");
-      toast(act === "remove" ? "Paid plan removed" : `${act === "yearly" ? "Yearly" : "Monthly"} plan activated`);
-      load();
-    } catch (err) {
-      $("actMsg").textContent = "Failed: " + (err.code || err.message);
-      $("actOk").disabled = false;
-    }
+
+  // ---- pop-up buttons ----
+  $("dActions").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.close) return $("detail").classList.add("hidden");
+    if (b.dataset.do === "accept") return acceptRequest(b.dataset.id);
+    if (b.dataset.do === "reject") return setRequestStatus(b.dataset.id, "rejected");
+    if (b.dataset.rdo === "approve") return approveRefund(b.dataset.id);
+    if (b.dataset.rdo === "reject") return setRefundStatus(b.dataset.id, "rejected");
   });
+  $("detail").addEventListener("click", (e) => { if (e.target.id === "detail") $("detail").classList.add("hidden"); });
 </script>
 </body>
 </html>
