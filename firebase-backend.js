@@ -114,6 +114,11 @@ async function request(method,path,data={}){
  }
  if(!auth.currentUser)throw Error('Please log in first.');
  if(path==='/api/subscription'&&method==='GET'){const acc=await accessState();await touchOwner();return response({sub:acc.sub,state:acc.state,trialEnd:acc.trialEnd,limits:{members:FREE_MEMBERS,plans:FREE_PLANS},email:auth.currentUser.email||''})}
+ if(path==='/api/subscription/refund'&&method==='POST'){
+  const reason=String(data.reason||'').trim().slice(0,500);
+  await addDoc(collection(db,'refundRequests'),{ownerUid:auth.currentUser.uid,email:auth.currentUser.email||'',gymName:String(data.gymName||'').slice(0,60),reason,status:'pending',createdAt:serverTimestamp()});
+  return response({ok:true});
+ }
  if(path==='/api/subscription/request'&&method==='POST'){
   const prices={monthly:49,yearly:499};
   const plan=String(data.plan||'');
