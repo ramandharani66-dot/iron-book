@@ -356,26 +356,37 @@
   }
   function renderChart() {
     const now = new Date(), ev = incomeEvents(), buckets = [];
+    const dayAt = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    const dmy = (d) => `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`;
+    const sunday = dayAt(now, -now.getDay());   // weeks run Sunday to Saturday
     if (period === "daily") {
-      for (let i = 13; i >= 0; i--) { const s = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); buckets.push({ s: s.getTime(), e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1).getTime(), l: `${s.getDate()} ${MON[s.getMonth()]}` }); }
+      for (let i = 0; i < 7; i++) {
+        const s = dayAt(sunday, i);
+        buckets.push({ s: s.getTime(), e: dayAt(s, 1).getTime(), l: [s.toLocaleDateString("en-GB", { weekday: "long" }), dmy(s)] });
+      }
     } else if (period === "weekly") {
-      const dow = (now.getDay() + 6) % 7, mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
-      for (let i = 7; i >= 0; i--) { const s = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7 * i); buckets.push({ s: s.getTime(), e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7).getTime(), l: `${s.getDate()} ${MON[s.getMonth()]}` }); }
+      for (let i = 7; i >= 0; i--) {
+        const s = dayAt(sunday, -7 * i);
+        buckets.push({ s: s.getTime(), e: dayAt(s, 7).getTime(), l: [dmy(s) + " -", dmy(dayAt(s, 6))] });
+      }
     } else {
-      for (let i = 5; i >= 0; i--) { const s = new Date(now.getFullYear(), now.getMonth() - i, 1); buckets.push({ s: s.getTime(), e: new Date(s.getFullYear(), s.getMonth() + 1, 1).getTime(), l: `${MON[s.getMonth()]} ${String(s.getFullYear()).slice(2)}` }); }
+      for (let i = 5; i >= 0; i--) {
+        const s = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        buckets.push({ s: s.getTime(), e: new Date(s.getFullYear(), s.getMonth() + 1, 1).getTime(), l: [s.toLocaleDateString("en-GB", { month: "long" })] });
+      }
     }
-    const vals = buckets.map(b => ev.filter(x => x.t >= b.s && x.t < b.e).reduce((a, x) => a + x.amt, 0));
-    const max = Math.max(1, ...vals), total = vals.reduce((a, b) => a + b, 0);
-    const W = 640, H = 230, pad = 24, bw = (W - pad * 2) / buckets.length;
+    const vals = buckets.map(b => ev.filter(x => x.t >= b.s && x.t < b.e).reduce((a2, x) => a2 + x.amt, 0));
+    const max = Math.max(1, ...vals), total = vals.reduce((a2, b) => a2 + b, 0);
+    const W = 640, H = 250, pad = 20, bw = (W - pad * 2) / buckets.length, base = H - 44;
     let svg = "";
     buckets.forEach((b, i) => {
-      const h = (vals[i] / max) * (H - 60), x = pad + i * bw + bw * 0.16, w = bw * 0.68, y = H - 28 - h;
-      svg += `<rect class="bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, vals[i] ? 3 : 0).toFixed(1)}" rx="7" fill="url(#gr)"><title>${b.l}: ${inr(vals[i])}</title></rect>`;
-      if (vals[i]) svg += `<text class="val" x="${(x + w / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${inr(vals[i])}</text>`;
-      svg += `<text class="lbl" x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${b.l}</text>`;
+      const h = (vals[i] / max) * (base - 30), x = pad + i * bw + bw * 0.14, w = bw * 0.72, y = base - h, cx = x + w / 2;
+      svg += `<rect class="bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, vals[i] ? 3 : 0).toFixed(1)}" rx="7" fill="url(#gr)"><title>${esc(b.l.join(" "))}: ${inr(vals[i])}</title></rect>`;
+      if (vals[i]) svg += `<text class="val" x="${cx.toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${inr(vals[i])}</text>`;
+      svg += `<text class="lbl" x="${cx.toFixed(1)}" y="${base + 18}" text-anchor="middle">` + b.l.map((t, k) => `<tspan x="${cx.toFixed(1)}" dy="${k ? 14 : 0}">${esc(t)}</tspan>`).join("") + `</text>`;
     });
     $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Income chart"><defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs>${svg}</svg>`;
-    $("chartTotal").textContent = `${inr(total)} ${period === "daily" ? "in the last 14 days" : period === "weekly" ? "in the last 8 weeks" : "in the last 6 months"}`;
+    $("chartTotal").textContent = `${inr(total)} ${period === "daily" ? "this week" : period === "weekly" ? "in the last 8 weeks" : "in the last 6 months"}`;
   }
 
   // ---- payment requests ----
