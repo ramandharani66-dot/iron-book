@@ -381,8 +381,8 @@
     let svg = "";
     buckets.forEach((b, i) => {
       const h = (vals[i] / max) * (base - 30), x = pad + i * bw + bw * 0.14, w = bw * 0.72, y = base - h, cx = x + w / 2;
-      svg += `<rect class="bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, vals[i] ? 3 : 0).toFixed(1)}" rx="7" fill="url(#gr)"><title>${esc(b.l.join(" "))}: ${inr(vals[i])}</title></rect>`;
-      if (vals[i]) svg += `<text class="val" x="${cx.toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${inr(vals[i])}</text>`;
+      svg += `<rect class="bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, 4).toFixed(1)}" rx="7" fill="${vals[i] ? "url(#gr)" : "#e2e8f0"}"><title>${esc(b.l.join(" "))}: ${inr(vals[i])}</title></rect>`;
+      svg += `<text class="val" x="${cx.toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${inr(vals[i])}</text>`;
       svg += `<text class="lbl" x="${cx.toFixed(1)}" y="${base + 18}" text-anchor="middle">` + b.l.map((t, k) => `<tspan x="${cx.toFixed(1)}" dy="${k ? 14 : 0}">${esc(t)}</tspan>`).join("") + `</text>`;
     });
     $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Income chart"><defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs>${svg}</svg>`;
