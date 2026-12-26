@@ -1,6 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <script>
+    // Signed-in owner: go straight to the dashboard before this page is drawn.
+    // Logging out clears the saved sign-in, so the sign-in page shows again. ?switch shows it anyway.
+    (function () {
+      try {
+        if (localStorage.getItem("ironbook-user") && location.search.indexOf("switch") === -1) {
+          location.replace("./app.html#/");
+        }
+      } catch (e) {}
+    })();
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>IronBook — Sign in</title>
