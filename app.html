@@ -174,7 +174,9 @@
 
     // ----- Subscription panel, shown in the dashboard area -----
     const card = "background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin-bottom:14px";
-    const payBtn = (href, label) => `<a href="${href}" target="_blank" rel="noopener" style="display:block;margin-top:14px;padding:13px;border-radius:12px;background:#3b5bdb;color:#fff;font-weight:700;text-align:center;text-decoration:none">${label}</a>`;
+    const payBtn = (href, label) => `
+      <a href="${href}" target="_blank" rel="noopener" style="display:block;margin-top:14px;padding:13px;border-radius:12px;background:#3b5bdb;color:#fff;font-weight:700;text-align:center;text-decoration:none">${label}</a>
+      <div style="margin-top:8px;font-size:12px;color:#6b7280;text-align:center">Button not opening? <a href="${href}" target="_blank" rel="noopener" style="color:#3b5bdb">Open payment link</a> · <button type="button" data-copy="${href}" style="background:none;border:0;color:#3b5bdb;font-size:12px;cursor:pointer;padding:0;text-decoration:underline">Copy link</button></div>`;
     function buildSubPanel() {
       const p = document.createElement("div");
       p.id = "subPanel";
@@ -223,6 +225,13 @@
           <div id="rfMsg" style="font-size:14px;margin-top:8px;color:#6b7280"></div>
         </div>`;
       p.appendChild(extra);
+      p.addEventListener("click", (e) => {
+        const cb = e.target.closest("button[data-copy]"); if (!cb) return;
+        const url = cb.getAttribute("data-copy");
+        const done = () => { cb.textContent = "Copied ✓"; setTimeout(() => { cb.textContent = "Copy link"; }, 1800); };
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => window.prompt("Copy this link:", url));
+        else window.prompt("Copy this link:", url);
+      });
       document.body.appendChild(p);
       p.querySelector("#subBack").onclick = () => { location.hash = "#/"; };
       wireSubForms(p);
