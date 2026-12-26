@@ -52,7 +52,20 @@ a{color:var(--accent)}
 .hint{font-size:13px;color:var(--muted);margin-top:8px}
 .tiny{font-size:13px;color:var(--muted);text-align:center;margin-top:16px}
 .ghostb{background:var(--soft);color:var(--text);border:1px solid var(--line)}
-</style></head><body><div class="wrap">
+</style><link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js" crossorigin />
+  <style>
+    #splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#f1f5ee;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    #splash .box{display:flex;flex-direction:column;align-items:center;gap:14px}
+    #splash img{width:64px;height:64px;border-radius:16px}
+    #splash .spin{width:28px;height:28px;border:3px solid #dfe7d6;border-top-color:#4d9a1c;border-radius:50%;animation:spin .8s linear infinite}
+    #splash .txt{font-size:14px;color:#6b7280}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head><body>
+<div id="splash"><div class="box"><img src="./favicon.png" alt="" /><div class="spin"></div><div class="txt">Opening IronBook…</div></div></div><div class="wrap">
 <div id="loginView" class="hidden"><div class="auth">
 <a class="back" href="./index.html">← Back to sign-in</a>
 <div class="ahead"><img src="./favicon.png" alt=""><div><div class="at">Member check-in</div><div class="as">Sign in with your gym details</div></div></div>
@@ -97,7 +110,7 @@ a{color:var(--accent)}
 <label for="planWork">Workout time (minutes)</label><input id="planWork" type="number" inputmode="numeric" min="10" max="300" value="60">
 <label for="planBreak">Break time per day (minutes)</label><input id="planBreak" type="number" inputmode="numeric" min="0" max="120" value="20">
 <button id="savePlanBtn" class="btn" type="button">Save plan</button><div id="planMsg" class="muted center" style="margin-top:8px"></div></div><div class="card"><div class="prof"><div class="av" id="av"><span id="avTxt"></span><label class="cam">📷<input type="file" id="avFile" accept="image/*" hidden></label></div>
-<div><h2 id="sName"></h2><div class="muted">Member ID: <b id="sId" style="color:var(--text)"></b></div><div class="muted">Phone: <b id="sPhone" style="color:var(--text)"></b></div><div class="muted">Valid till: <b id="sEnd" style="color:var(--text)"></b></div></div></div>
+<div><h2 id="sName"></h2><div class="muted">Member ID: <b id="sId" style="color:var(--text)"></b></div><div class="muted">Phone: <b id="sPhone" style="color:var(--text)"></b></div></div></div>
 <div class="li" style="margin-top:14px"><span>🎨 Appearance</span><div class="seg"><button id="thW" type="button">White</button><button id="thB" type="button">Black</button></div></div>
 <a class="li" href="./about.html"><span>ℹ️ About IronBook</span><span>›</span></a></div>
 <button id="logoutBtn" class="btn" type="button" style="background:none;border:2px solid var(--accent);color:var(--accent)">Log out</button></section>
@@ -140,7 +153,7 @@ let S=null, member=null, gymName='', today=[], openSess=null, tick=null, busy=fa
 const memberRef=()=>doc(db,'owners',S.ownerUid,'apps','ironbook','members',String(S.memberId));
 const ckRef=id=>doc(db,'owners',S.ownerUid,'apps','ironbook','checkins',String(id));
 
-function show(view){ $('loginView').classList.toggle('hidden',view!=='login'); $('regView').classList.toggle('hidden',view!=='reg'); $('homeView').classList.toggle('hidden',view!=='home'); }
+function show(view){ const sp=document.getElementById('splash'); if(sp) sp.remove(); $('loginView').classList.toggle('hidden',view!=='login'); $('regView').classList.toggle('hidden',view!=='reg'); $('homeView').classList.toggle('hidden',view!=='home'); }
 function denied(e){ return e&&(e.code==='permission-denied'||String(e.message).includes('permission')); }
 
 async function ensureAnon(){ await auth.authStateReady(); if(!auth.currentUser) await signInAnonymously(auth); }
@@ -230,7 +243,7 @@ const msOf=v=>v instanceof Date?v.getTime():(typeof v==='number'?v:tsMs(v));
 const targetMs=()=>plan.workMin*60000, allowMs=()=>plan.breakMin*60000;
 const dayBreakDone=()=>today.reduce((s,x)=>s+(x.breakMs||0),0);
 const mmss=ms=>{const t=Math.max(0,Math.floor(ms/1000));return `${Math.floor(t/60)}:${two(t%60)}`};
-function isExpired(){ return !!(member&&member.endDate&&member.endDate<ymd(new Date())); }
+function isExpired(){ return false; }   // members are never blocked by the owner's payment
 // How much of the current break has counted so far, never more than what is left for the day
 function breakState(rec,now){
   const a=msOf(rec.breakStart);
@@ -330,8 +343,9 @@ function renderTimes(){
   }
 }
 async function showHome(){
+  show('home');
   await loadData();
-  show('home'); render();
+  render();
   clearInterval(tick);
   tick=setInterval(async()=>{
     if(!openSess) return;
@@ -413,7 +427,7 @@ document.addEventListener('visibilitychange',async()=>{ if(!document.hidden&&S&&
 let vy=null,vm=null,lastN=0;const calCache={};
 const prefsRef=()=>doc(db,'owners',S.ownerUid,'apps','ironbook','memberPrefs',String(S.memberId));
 const avKey=()=>'ironbook-avatar-'+S.memberId;
-function fillSettings(){ $('sName').textContent=member.name||''; $('sId').textContent=`${S.gymCode}-${String(S.memberId).padStart(4,'0')}`; $('sPhone').textContent=member.phone||'\u2014'; $('sEnd').textContent=member.endDate?niceDate(member.endDate):'\u2014';
+function fillSettings(){ $('sName').textContent=member.name||''; $('sId').textContent=`${S.gymCode}-${String(S.memberId).padStart(4,'0')}`; $('sPhone').textContent=member.phone||'\u2014'; 
   const img=localStorage.getItem(avKey()), av=$('av'); av.style.backgroundImage=img?`url(${img})`:''; $('avTxt').textContent=img?'':(member.name||'?').trim()[0].toUpperCase(); setSeg(); }
 function setSeg(){ const l=document.documentElement.getAttribute('data-theme')==='light'; $('thW').classList.toggle('on',l); $('thB').classList.toggle('on',!l); }
 function setTheme(l){ if(l)document.documentElement.setAttribute('data-theme','light'); else document.documentElement.removeAttribute('data-theme'); try{localStorage.setItem('ironbook-theme',l?'light':'dark')}catch(e){} setSeg(); }
