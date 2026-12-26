@@ -75,6 +75,11 @@
     .seg{display:inline-flex;background:#f1f5f9;border-radius:999px;padding:4px}
     .seg button{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-weight:700;font-size:13px;color:var(--muted);cursor:pointer;transition:all .2s}
     .seg button.on{background:#fff;color:var(--ink);box-shadow:0 4px 12px -6px rgba(15,23,42,.4)}
+    .chartnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px}
+    .navbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink);transition:all .2s}
+    .navbtn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(15,23,42,.4)}
+    .navbtn:disabled{opacity:.4;cursor:not-allowed}
+    .range{font-size:14px;font-weight:700;color:var(--ink);text-align:center;flex:1}
     .chart{width:100%;margin-top:6px}
     .chart svg{width:100%;height:auto;display:block}
     .chart .bar{transition:opacity .2s;cursor:default}
@@ -175,6 +180,11 @@
             <button data-p="weekly" type="button">Weekly</button>
             <button data-p="monthly" type="button">Monthly</button>
           </div>
+        </div>
+        <div class="chartnav">
+          <button id="cprev" class="navbtn" type="button">‹ Back</button>
+          <span id="crange" class="range"></span>
+          <button id="cnext" class="navbtn" type="button" disabled>Next ›</button>
         </div>
         <div id="chart" class="chart"></div>
         <p class="muted small" style="margin:10px 0 0">Income counts plans you activated (monthly ₹49, yearly ₹499). Refunds are not subtracted here.</p>
@@ -286,7 +296,7 @@
   });
   $("periods").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-p]"); if (!b) return;
-    period = b.dataset.p;
+    period = b.dataset.p; chartOff = 0;
     document.querySelectorAll("#periods button").forEach(x => x.classList.toggle("on", x === b));
     renderChart();
   });
@@ -354,27 +364,39 @@
     return grants.filter(g => g.plan === "monthly" || g.plan === "yearly")
       .map(g => ({ t: g.at || 0, amt: g.plan === "yearly" ? PRICE_Y : PRICE_M }));
   }
+  let chartOff = 0;   // 0 = current period, -1 = one period back, and so on
   function renderChart() {
     const now = new Date(), ev = incomeEvents(), buckets = [];
     const dayAt = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
     const dmy = (d) => `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`;
     const sunday = dayAt(now, -now.getDay());   // weeks run Sunday to Saturday
+    let range = "";
     if (period === "daily") {
+      const s0 = dayAt(sunday, chartOff * 7);
       for (let i = 0; i < 7; i++) {
-        const s = dayAt(sunday, i);
+        const s = dayAt(s0, i);
         buckets.push({ s: s.getTime(), e: dayAt(s, 1).getTime(), l: [s.toLocaleDateString("en-GB", { weekday: "long" }), dmy(s)] });
       }
+      range = `${dmy(s0)} - ${dmy(dayAt(s0, 6))}`;
     } else if (period === "weekly") {
+      const anchor = dayAt(sunday, chartOff * 8 * 7);
       for (let i = 7; i >= 0; i--) {
-        const s = dayAt(sunday, -7 * i);
+        const s = dayAt(anchor, -7 * i);
         buckets.push({ s: s.getTime(), e: dayAt(s, 7).getTime(), l: [dmy(s) + " -", dmy(dayAt(s, 6))] });
       }
+      range = `${dmy(dayAt(anchor, -49))} - ${dmy(dayAt(anchor, -1))}`;
     } else {
+      const anchorM = new Date(now.getFullYear(), now.getMonth() + chartOff * 6, 1);
       for (let i = 5; i >= 0; i--) {
-        const s = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const s = new Date(anchorM.getFullYear(), anchorM.getMonth() - i, 1);
         buckets.push({ s: s.getTime(), e: new Date(s.getFullYear(), s.getMonth() + 1, 1).getTime(), l: [s.toLocaleDateString("en-GB", { month: "long" })] });
       }
+      const first = buckets[0].s ? new Date(buckets[0].s) : anchorM, last = new Date(anchorM.getFullYear(), anchorM.getMonth(), 1);
+      range = `${first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })} - ${last.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}`;
     }
+    $("crange").textContent = range;
+    $("cnext").disabled = chartOff >= 0;
+
     const vals = buckets.map(b => ev.filter(x => x.t >= b.s && x.t < b.e).reduce((a2, x) => a2 + x.amt, 0));
     const max = Math.max(1, ...vals), total = vals.reduce((a2, b) => a2 + b, 0);
     const W = 640, H = 250, pad = 20, bw = (W - pad * 2) / buckets.length, base = H - 44;
@@ -386,8 +408,10 @@
       svg += `<text class="lbl" x="${cx.toFixed(1)}" y="${base + 18}" text-anchor="middle">` + b.l.map((t, k) => `<tspan x="${cx.toFixed(1)}" dy="${k ? 14 : 0}">${esc(t)}</tspan>`).join("") + `</text>`;
     });
     $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Income chart"><defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs>${svg}</svg>`;
-    $("chartTotal").textContent = `${inr(total)} ${period === "daily" ? "this week" : period === "weekly" ? "in the last 8 weeks" : "in the last 6 months"}`;
+    $("chartTotal").textContent = `${inr(total)} ${period === "daily" ? "this week" : period === "weekly" ? "in these 8 weeks" : "in these 6 months"}`;
   }
+  $("cprev").addEventListener("click", () => { chartOff--; renderChart(); });
+  $("cnext").addEventListener("click", () => { if (chartOff < 0) { chartOff++; renderChart(); } });
 
   // ---- payment requests ----
   function planBadge(p) { return p === "yearly" ? `<span class="badge b-yearly">Yearly · ₹499</span>` : `<span class="badge b-monthly">Monthly · ₹49</span>`; }
